@@ -63,7 +63,7 @@ export default function Header() {
     <header className="header" role="banner">
       <div className="header__inner">
         <div className="header__brand">
-          <Link to="/" className="header__logo" aria-label="CSS Motion Master home">
+          <Link to="/" className="header__logo" aria-label="CSS Animation Studio home">
             <div className="header__logo-mark" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 28 28">
                 <rect x="2" y="2" width="24" height="24" rx="6" fill="url(#logoGrad)"/>
@@ -76,7 +76,7 @@ export default function Header() {
                 </defs>
               </svg>
             </div>
-            <span className="header__logo-text">CSS Motion Master</span>
+            <span className="header__logo-text">CSS Animation Studio</span>
           </Link>
 
           <nav className={`header__nav ${mobileNavOpen ? 'header__nav--open' : ''}`} aria-label="Main navigation">

@@ -1,12 +1,19 @@
-import { useId, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import useStore from '../store/useStore.js'
 import { useDebounce } from '../hooks/useDebounce.js'
 import './SearchBar.css'
 
 export default function SearchBar() {
-  const inputId = useId()
   const inputRef = useRef(null)
-  const { search, setSearch, computeFiltered, filtered, animations } = useStore()
+  const {
+    search,
+    setSearch,
+    computeFiltered,
+    filtered,
+    animations,
+    customAnimations,
+  } = useStore()
+  const totalAnimations = animations.length + customAnimations.length
   const debounced = useDebounce(search, 120)
 
   useEffect(() => {
@@ -20,7 +27,7 @@ export default function SearchBar() {
 
   return (
     <div className="search-bar" role="search">
-      <label htmlFor={inputId} className="sr-only">Search animations</label>
+      <label htmlFor="global-search-input" className="sr-only">Search animations</label>
       <div className="search-bar__inner">
         <svg className="search-bar__icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="6.5" cy="6.5" r="4" stroke="currentColor" strokeWidth="1.5" fill="none"/>
@@ -29,12 +36,12 @@ export default function SearchBar() {
 
         <input
           ref={inputRef}
-          id={inputId}
+          id="global-search-input"
           className="search-bar__input"
           type="search"
-          placeholder="Search 60 animations…"
+          placeholder={'Search ' + totalAnimations + ' animations…'}
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={event => setSearch(event.target.value)}
           aria-label="Search animations"
           autoComplete="off"
           spellCheck={false}
@@ -55,7 +62,7 @@ export default function SearchBar() {
 
       {search && (
         <div className="search-bar__count" aria-live="polite" aria-atomic="true">
-          {filtered.length} of {animations.length}
+          {filtered.length} of {totalAnimations}
         </div>
       )}
     </div>

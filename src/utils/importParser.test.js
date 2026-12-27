@@ -19,6 +19,22 @@ describe('importParser', () => {
     expect(() => importParser('x'.repeat(65537))).toThrow()
   })
 
+  it('rejects keyframe blocks with missing closing braces', () => {
+    expect(() => importParser('@keyframes broken { to { opacity: 1; }')).toThrow('closing brace')
+  })
+
+  it('enforces animation and keyframe-stop limits', () => {
+    const fiftyOneAnimations = Array.from({ length: 51 }, (_, index) =>
+      '@keyframes motion-' + index + ' { to { opacity: 1; } }'
+    ).join(' ')
+    expect(() => importParser(fiftyOneAnimations)).toThrow('up to 50')
+
+    const oneHundredOneStops = Array.from({ length: 101 }, (_, index) =>
+      index + '% { opacity: 1; }'
+    ).join(' ')
+    expect(() => importParser('@keyframes many { ' + oneHundredOneStops + ' }')).toThrow('100 keyframe stops')
+  })
+
   it('ignores unsupported CSS properties rather than copying them', () => {
     const [animation] = importParser('@keyframes safe { to { opacity: 1; position: fixed; } }')
     expect(animation.css).not.toContain('position: fixed')

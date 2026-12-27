@@ -1,23 +1,57 @@
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PreviewIframe from '../components/PreviewIframe.jsx'
 import CodePanel from '../components/CodePanel.jsx'
 import { diffCss } from '../utils/diffCss.js'
+import { resolveCompareSlugs } from '../utils/compareShare.js'
 import useStore from '../store/useStore.js'
+import { useShareUrl } from '../hooks/useShareUrl.js'
 import './Compare.css'
 
 export default function Compare() {
-  const { compareList, clearCompare, getAnimationById, removeFromCompare } = useStore()
+  const [searchParams] = useSearchParams()
+  const sharedSlugs = searchParams.get('slugs')
+  const [unavailableCount, setUnavailableCount] = useState(0)
+  const { buildCompareUrl, copyText } = useShareUrl()
+  const {
+    animations: builtInAnimations,
+    customAnimations,
+    compareList,
+    clearCompare,
+    addToCompare,
+    getAnimationById,
+    removeFromCompare,
+  } = useStore()
+
+  useEffect(() => {
+    if (sharedSlugs === null) return
+    const resolved = resolveCompareSlugs(sharedSlugs, [...builtInAnimations, ...customAnimations])
+    clearCompare()
+    resolved.animations.forEach(animation => addToCompare(animation.id))
+    setUnavailableCount(resolved.unavailableCount)
+  }, [sharedSlugs, builtInAnimations, customAnimations, clearCompare, addToCompare])
+
   const animations = compareList.map(id => getAnimationById(id)).filter(Boolean)
   const diff = useMemo(() => diffCss(animations), [animations])
+  const handleShare = () => copyText(buildCompareUrl(animations.map(animation => animation.slug)))
 
   return (
     <div className="compare-page">
       <div className="page-header">
         <h1 className="page-title">Compare Animations</h1>
         {animations.length > 0 && (
-          <button className="btn btn-ghost" onClick={clearCompare}>Clear All</button>
+          <div className="compare-header-actions">
+            <button className="btn btn-ghost" onClick={handleShare}>Share comparison</button>
+            <button className="btn btn-ghost" onClick={clearCompare}>Clear All</button>
+          </div>
         )}
       </div>
+
+      {unavailableCount > 0 && (
+        <p className="compare-warning">
+          {unavailableCount} shared animation{unavailableCount === 1 ? '' : 's'} could not be found and were skipped.
+        </p>
+      )}
 
       {animations.length === 0 ? (
         <div className="empty-state">

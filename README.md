@@ -2,7 +2,7 @@
 
 > A React application for exploring, building, comparing, and exporting CSS animations.
 
-CSS Animation Studio is a Progressive Web App for creative developers. It combines a searchable library of curated animations with previews, a visual keyframe builder, comparison tools, playlists, favorites, analytics, theming, CSS import/export, and offline-capable installation.
+CSS Animation Studio is a Progressive Web App for creative developers, with 101 curated CSS animations. It combines searchable discovery and previews with a visual keyframe builder, comparison tools, playlists, favorites, analytics, theming, CSS import/export, and offline-capable installation.
 
 ## Live app
 
@@ -15,7 +15,7 @@ CSS Animation Studio is a Progressive Web App for creative developers. It combin
 - **Visual builder:** Create keyframes and configure timing, easing, iteration, direction, transforms, and opacity.
 - **Custom animations:** Save builder creations to the library.
 - **Compare mode:** Compare up to four animations side by side.
-- **Favorites and playlists:** Organize animations for later reuse.
+- **Favorites and playlists:** Organize animations for later reuse and share read-only playlist links, including Unicode names.
 - **Analytics:** Review the studio's curated animation complexity and performance metadata.
 - **CSS import:** Import supported `@keyframes` blocks through Settings.
 - **Theme controls:** Adjust themes, typography, animation colors, and visual tokens.
@@ -31,6 +31,7 @@ CSS Animation Studio is a Progressive Web App for creative developers. It combin
 | Library | `/` | Search, filter, browse, and preview animations |
 | Favorites | `/favorites` | Review saved favorite animations |
 | Playlists | `/playlists` | Organize animations into playlists |
+| Shared playlist | `/playlists/share?data=…` | Read a shared playlist without importing it into local collections |
 | Builder | `/builder` | Create and save custom animations |
 | Compare | `/compare` | Compare up to four animations |
 | Analytics | `/analytics` | Review curated usage and complexity information |
@@ -128,7 +129,13 @@ npm run build
 npm run preview
 ```
 
-The performance and complexity values shown in the studio are curated metadata, not live browser benchmark measurements.
+The library contains 101 curated animations. The performance and complexity values are curated catalogue metadata; property tiers use static CSS-property heuristics. Neither is a live browser benchmark.
+
+### Deployment verification and rollback
+
+Before publishing, run `npm ci`, `npm test -- --run`, and `npm run build`. Start `npm run preview` and verify the library, animation detail, compare, playlists, shared-playlist route, and PWA manifest from the production build. Check the deployed repository subpath URL after the manual Pages workflow completes.
+
+GitHub Pages remains manual-only. To roll back a faulty release, revert the offending commit on `main`, run the manual deployment workflow for the resulting `main` commit, and verify the same routes and assets again.
 
 ## Contributing
 

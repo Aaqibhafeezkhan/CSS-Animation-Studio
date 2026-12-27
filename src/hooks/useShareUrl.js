@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import useStore from '../store/useStore.js'
+import { encodeSharedPlaylist } from '../utils/playlistShare.js'
+import { normalizeCompareSlugs } from '../utils/compareShare.js'
 
 export function useShareUrl() {
   const location = useLocation()
@@ -23,18 +25,18 @@ export function useShareUrl() {
     if (variant) params.set('variant', variant)
     if (speed) params.set('speed', speed)
     const qs = params.toString()
-    return `${base}#/animation/${slug}${qs ? '?' + qs : ''}`
+    return `${base}#/animation/${encodeURIComponent(slug)}${qs ? '?' + qs : ''}`
   }, [])
 
   const buildCompareUrl = useCallback((slugs) => {
-    const safeSlugs = [...new Set((Array.isArray(slugs) ? slugs : []).map(slug => String(slug || '').trim()).filter(Boolean))].slice(0, 4)
+    const safeSlugs = normalizeCompareSlugs(slugs)
     const params = new URLSearchParams({ slugs: safeSlugs.join(',') })
     return `${window.location.origin}${window.location.pathname}#/compare?${params.toString()}`
   }, [])
 
   const buildPlaylistShareUrl = useCallback((playlist) => {
-    const encoded = btoa(JSON.stringify({ name: playlist.name, items: playlist.items }))
-    return `${window.location.origin}${window.location.pathname}#/playlists/share?data=${encoded}`
+    const encoded = encodeSharedPlaylist(playlist)
+    return `${window.location.origin}${window.location.pathname}#/playlists/share?data=${encodeURIComponent(encoded)}`
   }, [])
 
   const copyText = useCallback(async (text) => {

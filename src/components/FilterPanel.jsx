@@ -12,7 +12,7 @@ export default function FilterPanel({ id, mobileOpen = false, onClose, collapsed
     performanceRange, setPerformanceRange,
     complexityRange, setComplexityRange,
     hasJs, setHasJs,
-    computeFiltered, filtered, animations,
+    computeFiltered, filtered, animations, customAnimations,
   } = useStore()
 
   useEffect(() => { computeFiltered() }, [
@@ -21,6 +21,7 @@ export default function FilterPanel({ id, mobileOpen = false, onClose, collapsed
   ])
 
   const allTags = getAllTags()
+  const totalAnimations = animations.length + customAnimations.length
   const activeSomething = activeCategories.length > 0 || activeTags.length > 0 || activeTrigger !== 'all' || hasJs || performanceRange[0] !== 1 || performanceRange[1] !== 10 || complexityRange[0] !== 1 || complexityRange[1] !== 5 || sort !== 'newest'
   const reset = () => {
     activeCategories.forEach(c => toggleCategory(c))
@@ -41,7 +42,7 @@ export default function FilterPanel({ id, mobileOpen = false, onClose, collapsed
     <aside id={id} className={`filter-panel ${mobileOpen ? 'filter-panel--mobile-open' : ''}`} aria-label="Animation filters">
       <div className="filter-panel__header">
         <span className="filter-panel__title">Filters</span>
-        <span className="filter-panel__count">{filtered.length}/{animations.length}</span>
+        <span className="filter-panel__count">{filtered.length}/{totalAnimations}</span>
         {onClose && mobileOpen && (
           <button className="filter-panel__close" onClick={onClose} aria-label="Close filters">×</button>
         )}

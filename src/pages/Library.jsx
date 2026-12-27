@@ -8,6 +8,7 @@ import useStore from '../store/useStore.js'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts.js'
 import { useVirtualGrid } from '../hooks/useVirtualGrid.js'
 import './Library.css'
+import { CATEGORIES, TRIGGER_TYPES } from '../constants/categories.js'
 
 const LAYOUT_COLS = { comfortable: 3, compact: 4, list: 1 }
 
@@ -70,16 +71,22 @@ export default function Library() {
 
   useEffect(() => {
     if (!initializedFromUrl.current) {
-      const categories = (searchParams.get('category') || '').split(',').filter(Boolean)
-      const tags = (searchParams.get('tag') || '').split(',').filter(Boolean)
+      const validCategories = new Set(CATEGORIES.map(category => category.id))
+      const validTags = new Set(useStore.getState().getAllTags())
+      const validTriggers = new Set(['all', ...TRIGGER_TYPES])
+      const validSorts = new Set(['newest', 'oldest', 'name-az', 'name-za', 'performance', 'complexity'])
+      const categories = [...new Set((searchParams.get('category') || '').split(',').filter(value => validCategories.has(value)))]
+      const tags = [...new Set((searchParams.get('tag') || '').split(',').filter(value => validTags.has(value)))]
+      const trigger = searchParams.get('trigger')
+      const requestedSort = searchParams.get('sort')
       categories.forEach(toggleCategory)
       tags.forEach(toggleTag)
       setSearch(searchParams.get('q') || '')
-      setTrigger(searchParams.get('trigger') || 'all')
+      setTrigger(validTriggers.has(trigger) ? trigger : 'all')
       setPerformanceRange(parseRange(searchParams.get('performance'), [1, 10], 10))
       setComplexityRange(parseRange(searchParams.get('complexity'), [1, 5], 5))
       setHasJs(searchParams.get('js') === '1')
-      setSort(searchParams.get('sort') || 'newest')
+      setSort(validSorts.has(requestedSort) ? requestedSort : 'newest')
       initializedFromUrl.current = true
       return
     }

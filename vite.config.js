@@ -12,8 +12,8 @@ export default defineConfig({
       manifest: {
         id: './',
         name: 'CSS Animation Studio',
-        short_name: 'Animation Studio',
-        description: 'Explore a curated library of 100 CSS animations, create keyframes, compare effects, and export portable CSS.',
+        short_name: 'CSS Anim Studio',
+        description: 'Explore a curated library of 101 CSS animations, create keyframes, compare effects, and export portable CSS.',
         theme_color: '#6c63ff',
         background_color: '#0f0f1a',
         display: 'standalone',

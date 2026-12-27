@@ -8,7 +8,7 @@ const SECTIONS = [
   {
     id: 'getting-started',
     title: 'Getting Started',
-    content: `CSS Animation Studio is a library of 100 production-ready CSS animations organized by category. Every animation includes CSS, HTML, and optional JavaScript, complete with variants, browser support data, and performance analysis.
+    content: `CSS Animation Studio is a library of ${ALL_ANIMATIONS.length} curated CSS animations organized by category. Every animation includes CSS, HTML, and optional JavaScript, complete with variants, browser support data, and performance analysis.
 
 To use an animation: open its detail panel, select the CSS tab, and copy the keyframe block and class definition. Paste directly into your stylesheet. Customize with CSS custom properties for seamless theming.
 
@@ -35,7 +35,7 @@ morphing — CSS border-radius blob morph and liquid button effects.`,
   {
     id: 'performance',
     title: 'Performance Guide',
-    content: `CSS animations are divided into three performance tiers:
+    content: `CSS property tiers are divided into three groups using static heuristics:
 
 Composite tier (transform, opacity): GPU composited by the browser. These never trigger layout or paint recalculations. Always prefer transform over top/left and opacity over visibility.
 
@@ -43,7 +43,9 @@ Paint tier (background, color, filter, box-shadow): Forces the browser to repain
 
 Layout tier (width, height, margin, padding): Triggers full layout recalculation — the most expensive. Avoid animating layout properties. Use transform: scale() instead of width/height, and transform: translate() instead of top/left.
 
-Use contain: layout style on animated elements to limit style recalculation scope. Set will-change: transform only on elements that actively animate — remove it after animation completes.`,
+Use contain: layout style on animated elements to limit style recalculation scope. Set will-change: transform only on elements that actively animate — remove it after animation completes.
+
+The 1–10 performance and 1–5 complexity scores displayed in cards, details, and comparison views are curated catalogue metadata. The property-tier labels above are static CSS heuristics, not live browser profiling or runtime measurements.`,
   },
   {
     id: 'theming',
@@ -82,7 +84,7 @@ Arrow Left / Right — Navigate between animations in detail view`,
   {
     id: 'import',
     title: 'Importing Custom CSS',
-    content: `Paste raw @keyframes CSS into the Import section of Settings to add custom animations to your Library. The parser extracts keyframes, detects animated properties, and creates a full animation data object compatible with the rest of the studio.
+    content: `Paste raw @keyframes CSS into the Import section of Settings to add custom animations to your Library. The parser extracts keyframes, detects animated properties, and creates a full animation data object compatible with the rest of the studio. Shared playlist links are read-only and do not alter locally saved playlists.
 
 Requirements: Must include at least one valid @keyframes block. CSS custom properties in the pasted code are honoured if they match the studio theme tokens. Multiple keyframe blocks in a single paste are all imported.`,
   },

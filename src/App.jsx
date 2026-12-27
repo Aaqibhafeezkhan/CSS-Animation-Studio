@@ -8,6 +8,7 @@ import './global.css'
 const Library = lazy(() => import('./pages/Library.jsx'))
 const Favorites = lazy(() => import('./pages/Favorites.jsx'))
 const Playlists = lazy(() => import('./pages/Playlists.jsx'))
+const SharedPlaylist = lazy(() => import('./pages/SharedPlaylist.jsx'))
 const Builder = lazy(() => import('./pages/Builder.jsx'))
 const Compare = lazy(() => import('./pages/Compare.jsx'))
 const Analytics = lazy(() => import('./pages/Analytics.jsx'))
@@ -33,20 +34,17 @@ function PageLoader() {
 function ThemeApplier() {
   const theme = useStore(state => state.theme)
   const customVars = useStore(state => state.customVars)
-  const toggleTheme = useStore(state => state.toggleTheme)
-  const initialized = useRef(false)
+  const appliedVars = useRef(new Set())
 
   useEffect(() => {
-    if (!initialized.current) {
-      initialized.current = true
-      if (theme === 'dark') toggleTheme()
-    }
-  }, [theme, toggleTheme])
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
     const root = document.documentElement
-    Object.entries(customVars).forEach(([k, v]) => root.style.setProperty(k, v))
+    root.setAttribute('data-theme', theme)
+
+    appliedVars.current.forEach(key => {
+      if (!Object.prototype.hasOwnProperty.call(customVars, key)) root.style.removeProperty(key)
+    })
+    Object.entries(customVars).forEach(([key, value]) => root.style.setProperty(key, value))
+    appliedVars.current = new Set(Object.keys(customVars))
   }, [theme, customVars])
 
   return null
@@ -72,6 +70,7 @@ export default function App() {
           <Route path="/" element={<Library />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/playlists" element={<Playlists />} />
+          <Route path="/playlists/share" element={<SharedPlaylist />} />
           <Route path="/builder" element={<Builder />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/analytics" element={<Analytics />} />

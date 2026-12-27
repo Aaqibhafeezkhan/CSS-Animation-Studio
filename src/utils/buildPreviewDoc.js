@@ -49,6 +49,7 @@ export function buildPreviewDoc(animation, vars = {}, options = {}) {
 
   const controlScript = `
     const controlPreviewAnimations = action => {
+      if (action !== 'play' && action !== 'pause') return
       document.getAnimations().forEach(animation => {
         try {
           if (action === 'play') animation.play()
@@ -57,7 +58,12 @@ export function buildPreviewDoc(animation, vars = {}, options = {}) {
       })
     }
     window.addEventListener('message', event => {
-      if (event.source !== window.parent || !event.data || event.data.type !== 'preview-animation-control') return
+      if (
+        event.source !== window.parent ||
+        !event.data ||
+        event.data.type !== 'preview-animation-control' ||
+        (event.data.action !== 'play' && event.data.action !== 'pause')
+      ) return
       controlPreviewAnimations(event.data.action)
     })
     window.addEventListener('load', () => {

@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { buildBuilderCss, normalizeAnimationName } from './builderCss.js'
+
+const base = {
+  builderName: 'myAnimation',
+  builderKeyframes: [
+    { percentage: 0, transform: { translateY: 0 }, opacity: 1 },
+    { percentage: 100, transform: { translateY: -30 }, opacity: 0.5 },
+  ],
+  builderDuration: 1000,
+  builderEasing: 'ease-in-out',
+  builderIterations: 'infinite',
+  builderDirection: 'normal',
+  builderDelay: 0,
+}
+
+describe('builder CSS generation', () => {
+  it('normalizes punctuation and Unicode names into stable CSS identifiers', () => {
+    expect(normalizeAnimationName(' Café / 你好! ')).toBe('Café-你好')
+    expect(normalizeAnimationName('7 starts')).toBe('animation-7-starts')
+    expect(normalizeAnimationName('***')).toBe('my-animation')
+    expect(normalizeAnimationName('none')).toBe('animation-none')
+  })
+
+  it('generates portable CSS from the normalized animation name', () => {
+    const css = buildBuilderCss({ ...base, builderName: 'hello world' })
+    expect(css).toContain('@keyframes hello-world')
+    expect(css).toContain('.hello-world-el')
+  })
+
+  it('clamps invalid timing and keyframe values and rejects CSS injection', () => {
+    const css = buildBuilderCss({
+      ...base,
+      builderName: 'safe; } body { color: red',
+      builderDuration: '999999',
+      builderDelay: -20,
+      builderEasing: 'url(javascript:alert(1))',
+      builderIterations: '3; color:red',
+      builderDirection: 'sideways',
+      builderKeyframes: [{ percentage: 999, transform: { translateX: '1px; color:red' }, opacity: 20, backgroundColor: 'url(evil)' }],
+    })
+    expect(css).toContain('@keyframes safe-body-color-red')
+    expect(css).toContain('5000ms ease-in-out 0ms 1 normal')
+    expect(css).not.toContain('javascript')
+    expect(css).not.toContain('color:red')
+    expect(css).toContain('100%')
+  })
+})

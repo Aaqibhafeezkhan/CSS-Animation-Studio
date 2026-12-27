@@ -1,7 +1,7 @@
 {
   "name": "CSS Animation Studio",
-  "short_name": "Animation Studio",
-  "description": "Explore a curated animation library, build keyframes, compare effects and export portable CSS.",
+  "short_name": "CSS Anim Studio",
+  "description": "Explore 101 curated CSS animations, build keyframes, compare effects and export portable CSS.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

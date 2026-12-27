@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { nanoid } from 'nanoid'
 import useStore from '../store/useStore.js'
 import { EASINGS } from '../constants/easings.js'
 import './Builder.css'
@@ -35,23 +36,27 @@ export default function Builder() {
 
   const handleSave = () => {
     const now = new Date().toISOString()
+    const safeName = normalizeAnimationName(builderName)
+    const id = `custom-${nanoid()}`
+    const uniqueName = `${safeName}-${id.slice(7)}`
+    const css = exportBuilderCSS().replaceAll(safeName, uniqueName)
     addCustomAnimation({
-      id: `custom-${Date.now()}`,
-      name: normalizeAnimationName(builderName),
-      slug: `custom-${normalizeAnimationName(builderName).toLowerCase()}`,
+      id,
+      name: safeName,
+      slug: `custom-${uniqueName.toLowerCase()}`,
       category: 'custom',
       tags: ['custom', 'builder'],
-      description: `Custom: ${normalizeAnimationName(builderName)}`,
-      longDescription: `A custom animation built with the CSS Motion Builder. Duration: ${builderDuration}ms, Easing: ${builderEasing}.`,
+      description: `Custom: ${safeName}`,
+      longDescription: `A custom animation built with the CSS Animation Studio Builder. Duration: ${builderDuration}ms, Easing: ${builderEasing}.`,
       addedAt: now, updatedAt: now, author: 'Builder',
       browserSupport: { chrome: 43, firefox: 16, safari: 9, edge: 12 },
       performanceScore: 8, complexityScore: 3,
       animatedProperties: ['transform', 'opacity'],
       triggerType: 'auto',
-      css, html: `<div class="${builderName}-el">Preview</div>`, js: null,
+      css, html: `<div class="${uniqueName}-el">Preview</div>`, js: null,
       keyframes: {}, variants: [], relatedIds: [],
     })
-    pushNotification(`Saved "${builderName}" to Library`, 'success')
+    pushNotification(`Saved "${safeName}" to Library`, 'success')
   }
 
   return (
@@ -195,7 +200,7 @@ export default function Builder() {
           <div className="builder-canvas">
             <style>{css}</style>
             <div
-              className={`${builderName}-el`}
+              className={`${normalizeAnimationName(builderName)}-el`}
               style={{
                 width: builderWidth,
                 height: builderHeight,

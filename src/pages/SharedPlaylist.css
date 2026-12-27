@@ -1,0 +1,73 @@
+.shared-playlist-page {
+  width: min(900px, calc(100% - 32px));
+  margin: 48px auto;
+  color: var(--text-primary);
+}
+
+.shared-playlist-header {
+  margin-bottom: 28px;
+}
+
+.shared-playlist-eyebrow {
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shared-playlist-header h1 {
+  margin: 8px 0;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+}
+
+.shared-playlist-warning {
+  margin-top: 8px;
+  color: var(--text-secondary);
+}
+
+.shared-playlist-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.shared-playlist-list a {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  text-decoration: none;
+}
+
+.shared-playlist-list a:hover {
+  border-color: var(--primary);
+  background: var(--bg-elevated);
+}
+
+.shared-playlist-name {
+  font-weight: 700;
+}
+
+.shared-playlist-description,
+.shared-playlist-footer {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.shared-playlist-footer {
+  margin-top: 24px;
+}
+
+.shared-playlist-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 32px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
