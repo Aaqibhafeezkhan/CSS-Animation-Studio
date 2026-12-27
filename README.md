@@ -1,32 +1,30 @@
 # CSS Animation Studio
 
-> A production-ready React application for exploring, building, comparing, and exporting CSS animations.
+> A React application for exploring, building, comparing, and exporting CSS animations.
 
-CSS Animation Studio is a Progressive Web App for creative developers who want a practical library of 100 CSS animations and a visual workflow for creating their own. The studio combines a searchable animation library with previews, performance metadata, a custom keyframe builder, comparison tools, playlists, favorites, analytics, theming, CSS import/export, and offline-capable installation.
+CSS Animation Studio is a Progressive Web App for creative developers. It combines a searchable library of curated animations with previews, a visual keyframe builder, comparison tools, playlists, favorites, analytics, theming, CSS import/export, and offline-capable installation.
 
-## Live App
+## Live app
 
-[CSS Animation Studio](https://buildafolio.github.io/CSS-Animation-Studio/#/)
+[Open CSS Animation Studio](https://buildafolio.github.io/CSS-Animation-Studio/#/)
 
 ## Features
 
-- **Animation Library** — Browse 100 curated animations with search, categories, tags, sorting, filters, and responsive layouts.
-- **Animation Details** — Inspect individual animations, previews, metadata, browser support, variants, and generated CSS/HTML.
-- **Visual Builder** — Create custom keyframe animations without writing the keyframes by hand. Configure name, duration, delay, easing, iterations, direction, element dimensions, keyframe stops, transforms, and opacity.
-- **Custom Animation Saving** — Save Builder creations directly into the Library.
-- **Compare Mode** — Compare up to four animations side by side, including previews, performance metadata, and CSS.
-- **Favorites and Playlists** — Organize useful animations for later reuse.
-- **Performance Analytics** — Review animation performance and complexity information through the built-in analytics view.
-- **CSS Import** — Import one or more `@keyframes` blocks from existing CSS through Settings.
-- **Theme Controls** — Switch themes, adjust base font size, customize animation colors and visual tokens, and apply or save presets.
-- **Playback Controls** — Configure reduced motion, autoplay, preview quality, and default playback speed.
-- **Keyboard Shortcuts** — Use shortcuts for search, navigation, favorites, CSS copying, downloads, and common views.
-- **PWA Support** — Install the studio as a standalone application and use its cached static assets offline.
-- **Vanilla CSS Output** — Exported animations use CSS and HTML rather than requiring the studio's UI framework or component library.
+- **Animation library:** Search, filter, sort, and browse animations by category and tags.
+- **Animation details:** Inspect previews, metadata, browser support, variants, and generated CSS/HTML.
+- **Visual builder:** Create keyframes and configure timing, easing, iteration, direction, transforms, and opacity.
+- **Custom animations:** Save builder creations to the library.
+- **Compare mode:** Compare up to four animations side by side.
+- **Favorites and playlists:** Organize animations for later reuse.
+- **Analytics:** Review the studio's curated animation complexity and performance metadata.
+- **CSS import:** Import supported `@keyframes` blocks through Settings.
+- **Theme controls:** Adjust themes, typography, animation colors, and visual tokens.
+- **Playback controls:** Configure reduced motion, autoplay, preview quality, and playback speed.
+- **Keyboard shortcuts:** Navigate common actions with the keyboard.
+- **PWA support:** Install the studio and use cached static assets offline.
+- **Portable output:** Exported animations use CSS and HTML rather than requiring the studio's React components.
 
-## Application Areas
-
-The application exposes the following routes:
+## Application areas
 
 | Area | Route | Purpose |
 | --- | --- | --- |
@@ -35,40 +33,39 @@ The application exposes the following routes:
 | Playlists | `/playlists` | Organize animations into playlists |
 | Builder | `/builder` | Create and save custom animations |
 | Compare | `/compare` | Compare up to four animations |
-| Analytics | `/analytics` | Review usage and performance analytics |
-| Documentation | `/docs` | In-app usage and CSS animation guidance |
+| Analytics | `/analytics` | Review curated usage and complexity information |
+| Documentation | `/docs` | Read usage and CSS animation guidance |
 | Settings | `/settings` | Theme, playback, import, and customization controls |
 | Animation details | `/animation/:slug` | Inspect an individual animation |
 
-## Technology Stack
+## Technology
 
-- React 18
+- React 18 and React Router
 - Vite 5
-- React Router
 - Zustand with Immer
-- Fuse.js for fuzzy search
-- Chart.js for analytics
-- Mark.js for search highlighting
-- FileSaver for downloads
-- dnd-kit for drag-and-drop interactions
-- Marked for Markdown rendering
+- Fuse.js
+- Chart.js
+- Mark.js
+- FileSaver
+- dnd-kit
+- Marked
 - Vanilla CSS
-- Vitest and Testing Library for tests
-- vite-plugin-pwa for Progressive Web App support
+- Vitest and Testing Library
+- vite-plugin-pwa
 
-## Getting Started
+## Getting started
 
-### Prerequisites
+### Requirements
 
-- Node.js 18 or newer
+- Node.js 20 or newer
 - npm
 
-### Install
+### Install dependencies
 
 ```bash
-git clone https://github.com/Buildafolio/CSS-Animation-Studio.git
+git clone https://github.com/Aaqibhafeezkhan/CSS-Animation-Studio.git
 cd CSS-Animation-Studio
-npm install
+npm ci
 ```
 
 ### Run locally
@@ -77,41 +74,33 @@ npm install
 npm run dev
 ```
 
-### Build for production
+Vite prints the local development URL.
+
+### Run tests and build
 
 ```bash
+npm test -- --run
 npm run build
-```
-
-### Preview the production build
-
-```bash
 npm run preview
 ```
 
-### Run tests
-
-```bash
-npm test
-```
-
-## Using the Builder
+## Using the builder
 
 1. Open **Builder** from the application navigation.
-2. Enter an animation name. The Builder normalizes it into a CSS-safe identifier so generated keyframes and preview selectors remain valid.
+2. Enter an animation name.
 3. Configure duration, delay, easing, iterations, and direction.
-4. Adjust the preview element's background, width, and height.
-5. Add or select keyframe stops and configure their percentage, transforms, and opacity.
-6. Review the generated CSS in the code preview.
-7. Select **Save to Library** to add the custom animation to the Library.
+4. Adjust the preview element's dimensions and appearance.
+5. Add keyframe stops and configure transforms and opacity.
+6. Review the generated CSS.
+7. Select **Save to Library** to keep the custom animation.
 
 ## Importing CSS
 
-Open **Settings → Import Custom CSS** and paste CSS containing one or more valid `@keyframes` blocks. The studio parses the animation definitions and adds them to the Library.
+Open **Settings → Import Custom CSS** and paste CSS containing supported `@keyframes` blocks. The studio parses the definitions and adds them to the library.
 
 ## Theming
 
-The studio exposes CSS custom properties for consistent visual customization, including:
+The studio exposes CSS custom properties for visual customization, including:
 
 - `--primary-color`
 - `--secondary-color`
@@ -126,25 +115,27 @@ Theme values can be changed from Settings and exported as CSS.
 
 ## Progressive Web App
 
-The application is configured as a PWA with automatic updates and cached static assets. Supported browsers can install it as a standalone application. The deployed GitHub Pages build uses relative asset paths so the application can run from its repository path.
-
-## Documentation
-
-The application includes an in-app **Documentation** section covering getting started, animation categories, performance guidance, theming, the Builder, keyboard shortcuts, CSS importing, and PWA installation.
+The application can be installed as a standalone application in supported browsers. Cached static assets support offline use after they have been loaded. The GitHub Pages build uses relative asset paths for the repository URL.
 
 ## Deployment
 
-The application is deployed to GitHub Pages from the `main` branch by GitHub Actions. Pull requests run the test suite and production build; merges to `main` publish the generated `dist/` directory.
+GitHub Pages deployment is **manual-only**. GitHub Actions does not run on pushes or pull requests. To validate and deploy the current `main` branch, open **Actions → Build and deploy to GitHub Pages → Run workflow**, select `main`, and start the workflow. It runs the test suite and production build before publishing `dist/`.
+
+You can preview a production build locally:
 
 ```bash
-npm ci
-npm test -- --run
 npm run build
 npm run preview
 ```
 
-The Vite configuration and PWA manifest use relative paths so the application works at the repository Pages URL. The performance and complexity scores shown in the studio are curated metadata, not live browser benchmark measurements.
+The performance and complexity values shown in the studio are curated metadata, not live browser benchmark measurements.
 
 ## Contributing
 
-Keep changes focused on the existing architecture and conventions. Use the repository's existing testing and build commands when changing behaviour, and keep animation definitions consistent with the structures already used under `src/animations`.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Changes should follow the existing animation module structure under `src/animations/`, preserve portable CSS output, and include regression tests when behavior changes.
+
+Community policies: [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Support](SUPPORT.md).
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
