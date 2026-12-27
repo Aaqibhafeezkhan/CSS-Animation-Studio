@@ -28,6 +28,18 @@ describe('builder CSS generation', () => {
     expect(css).toContain('.hello-world-el')
   })
 
+  it('keeps the normal animation and adds a scoped reduced-motion fallback', () => {
+    const css = buildBuilderCss({ ...base, builderName: 'hello world' })
+    expect(css).toContain('  animation: hello-world 1000ms ease-in-out 0ms infinite normal;')
+    expect(css).toContain(
+      '@media (prefers-reduced-motion: reduce) {\n' +
+      '  .hello-world-el {\n' +
+      '    animation: none;\n' +
+      '  }\n' +
+      '}'
+    )
+  })
+
   it('clamps invalid timing and keyframe values and rejects CSS injection', () => {
     const css = buildBuilderCss({
       ...base,

@@ -92,7 +92,7 @@ npm run preview
 3. Configure duration, delay, easing, iterations, and direction.
 4. Adjust the preview element's dimensions and appearance.
 5. Add keyframe stops and configure transforms and opacity.
-6. Review the generated CSS.
+6. Review the generated CSS. It keeps the configured animation by default and disables it when the visitor requests reduced motion.
 7. Select **Save to Library** to keep the custom animation.
 
 ## Importing CSS
