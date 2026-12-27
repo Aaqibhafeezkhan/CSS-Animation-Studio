@@ -20,6 +20,12 @@ describe('buildPreviewDoc', () => {
     expect(doc).not.toContain('Preview paused')
   })
 
+  it('ignores unsupported control commands from the parent window', () => {
+    const doc = buildPreviewDoc(animation)
+
+    expect(doc).toContain("event.data.action !== 'play' && event.data.action !== 'pause'")
+  })
+
   it('preserves animation javascript while adding the control script', () => {
     const doc = buildPreviewDoc({ ...animation, js: 'window.previewReady = true' })
 

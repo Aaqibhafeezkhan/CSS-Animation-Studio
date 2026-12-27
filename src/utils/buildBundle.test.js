@@ -6,6 +6,28 @@ describe('buildBundle', () => {
     expect(() => buildBundle([])).toThrow('No animations selected')
   })
 
+  it('rejects invalid animation records and omits unsafe export variables', () => {
+    expect(() => buildBundle([{ name: 'Broken', css: null }])).toThrow('name and CSS')
+    const output = buildBundle([{
+      name: 'Safe',
+      css: '.safe { opacity: 1; }',
+    }], {
+      '--primary-color': 'red',
+      '--unsafe': 'red; } body { display:none',
+      color: 'blue',
+    })
+    expect(output).toContain('--primary-color: red;')
+    expect(output).not.toContain('display:none')
+    expect(output).not.toContain('color: blue')
+  })
+
+  it('rejects unterminated keyframe blocks', () => {
+    expect(() => buildBundle([{
+      name: 'Broken',
+      css: '@keyframes broken { to { opacity: 1; }',
+    }])).toThrow('unterminated')
+  })
+
   it('deduplicates matching keyframes and includes requested variables', () => {
     const animation = {
       name: 'Pulse',

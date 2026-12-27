@@ -122,3 +122,9 @@
 @media (max-width: 540px) {
   .analytics-stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+.analytics-disclaimer {
+  margin: -12px 0 var(--spacing-xl);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

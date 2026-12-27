@@ -1,11 +1,11 @@
 {
-  "name": "css-motion-master",
+  "name": "css-animation-studio",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/validate-animation-catalog.mjs && vite build",
     "preview": "vite preview",
     "test": "vitest"
   },

@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid'
 import AnimationCard from '../components/AnimationCard.jsx'
 import AnimationDetailModal from '../components/AnimationDetailModal.jsx'
 import useStore from '../store/useStore.js'
+import { useShareUrl } from '../hooks/useShareUrl.js'
 import './Playlists.css'
 
 export default function Playlists() {
@@ -12,13 +13,19 @@ export default function Playlists() {
   const [activePlaylist, setActivePlaylist] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editName, setEditName] = useState('')
+  const { buildPlaylistShareUrl, copyText } = useShareUrl()
 
   const handleCreate = useCallback(() => {
-    if (!newName.trim()) return
-    createPlaylist(newName.trim())
+    const name = newName.trim()
+    if (!name) return
+    if (playlists.length >= 50) {
+      pushNotification('A maximum of 50 playlists can be saved', 'error')
+      return
+    }
+    createPlaylist(name)
     setNewName('')
-    pushNotification(`Playlist "${newName.trim()}" created`, 'success')
-  }, [newName, createPlaylist, pushNotification])
+    pushNotification(`Playlist "${name}" created`, 'success')
+  }, [newName, playlists.length, createPlaylist, pushNotification])
 
   const handleDelete = useCallback((id) => {
     const pl = playlists.find(p => p.id === id)
@@ -36,6 +43,12 @@ export default function Playlists() {
 
   const viewPlaylist = playlists.find(p => p.id === activePlaylist?.id)
   const viewAnims = (viewPlaylist?.items || []).map(id => getAnimationById(id)).filter(Boolean)
+
+  const handleShare = useCallback(() => {
+    if (!viewPlaylist) return
+    const url = buildPlaylistShareUrl({ name: viewPlaylist.name, items: viewAnims.map(animation => animation.slug) })
+    copyText(url)
+  }, [viewPlaylist, viewAnims, buildPlaylistShareUrl, copyText])
 
   return (
     <div className="playlists-page">
@@ -135,22 +148,29 @@ export default function Playlists() {
               </svg>
               <p>Select a playlist to view its animations.</p>
             </div>
-          ) : viewAnims.length === 0 ? (
-            <div className="empty-state">
-              <p>This playlist is empty. Add animations from the Library using their action menu.</p>
-            </div>
-          ) : (
+          ) : viewPlaylist ? (
             <>
               <div className="page-header">
-                <h2 className="page-title" style={{ fontSize: '1.3rem' }}>{viewPlaylist.name}</h2>
-                <span className="page-count">{viewAnims.length} animations</span>
+                <div>
+                  <h2 className="page-title" style={{ fontSize: '1.3rem' }}>{viewPlaylist.name}</h2>
+                  <span className="page-count">{viewAnims.length} animations</span>
+                </div>
+                <button className="btn btn-sm btn-ghost" onClick={handleShare}>Share read-only link</button>
               </div>
-              <div className="favorites-grid">
-                {viewAnims.map(anim => (
-                  <AnimationCard key={anim.id} animation={anim} onOpen={setSelected} />
-                ))}
-              </div>
+              {viewAnims.length === 0 ? (
+                <div className="empty-state">
+                  <p>This playlist is empty. Add animations from the Library using their action menu.</p>
+                </div>
+              ) : (
+                <div className="favorites-grid">
+                  {viewAnims.map(anim => (
+                    <AnimationCard key={anim.id} animation={anim} onOpen={setSelected} />
+                  ))}
+                </div>
+              )}
             </>
+          ) : (
+            <div className="empty-state"><p>This playlist is no longer available.</p></div>
           )}
         </main>
       </div>

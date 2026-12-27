@@ -4,8 +4,10 @@ import { immer } from 'zustand/middleware/immer'
 import { nanoid } from 'nanoid'
 import Fuse from 'fuse.js'
 import ALL_ANIMATIONS from '../animations/index.js'
+import { buildBuilderCss } from '../utils/builderCss.js'
+import { DEFAULT_CUSTOM_VARS, isValidCustomVar, normalizePersistedState } from '../utils/persistedState.js'
 
-const STORE_VERSION = 2
+const STORE_VERSION = 3
 
 const createAnimationsSlice = (set, get) => ({
   animations: ALL_ANIMATIONS,
@@ -64,9 +66,38 @@ const createAnimationsSlice = (set, get) => ({
   setReorderMode: (v) => set(state => { state.reorderMode = v }),
   setCustomOrder: (ids) => set(state => { state.customOrder = ids }),
 
-  addCustomAnimation: (anim) => set(state => {
-    state.customAnimations.push(anim)
-  }),
+  addCustomAnimation: (anim) => {
+    let added = false
+    set(state => {
+      if (!anim || typeof anim.id !== 'string' || !anim.id ||
+          typeof anim.name !== 'string' || !anim.name.trim() ||
+          typeof anim.slug !== 'string' || !anim.slug ||
+          typeof anim.css !== 'string' || typeof anim.html !== 'string' ||
+          !Array.isArray(anim.tags) ||
+          state.customAnimations.length >= 200 ||
+          ALL_ANIMATIONS.some(existing => existing.id === anim.id || existing.slug === anim.slug) ||
+          state.customAnimations.some(existing => existing.id === anim.id || existing.slug === anim.slug)) return
+      state.customAnimations.push({
+        ...anim,
+        name: anim.name.trim().slice(0, 80),
+        slug: anim.slug.slice(0, 120),
+        tags: anim.tags.filter(tag => typeof tag === 'string').slice(0, 50),
+        animatedProperties: Array.isArray(anim.animatedProperties)
+          ? anim.animatedProperties.filter(value => typeof value === 'string').slice(0, 50)
+          : [],
+        browserSupport: anim.browserSupport && typeof anim.browserSupport === 'object' && !Array.isArray(anim.browserSupport)
+          ? Object.fromEntries(Object.entries(anim.browserSupport).filter(([key, value]) =>
+              ['chrome', 'firefox', 'safari', 'edge', 'opera'].includes(key.toLowerCase()) &&
+              Number.isFinite(value) && value >= 0))
+          : {},
+      })
+      added = true
+    })
+    if (added) {
+      get().initFuse()
+      get().computeFiltered()
+    }
+  },
 
   computeFiltered: () => {
     const {
@@ -84,18 +115,19 @@ const createAnimationsSlice = (set, get) => ({
 
     result = result.filter(a => {
       if (activeCategories.length && !activeCategories.includes(a.category)) return false
-      if (activeTags.length && !activeTags.some(t => a.tags.includes(t))) return false
+      if (activeTags.length && !activeTags.some(t => Array.isArray(a.tags) && a.tags.includes(t))) return false
       if (activeTrigger !== 'all' && a.triggerType !== activeTrigger) return false
       if (a.complexityScore < complexityRange[0] || a.complexityScore > complexityRange[1]) return false
       if (a.performanceScore < performanceRange[0] || a.performanceScore > performanceRange[1]) return false
-      if (hasJs && a.js === null) return false
+      if (hasJs && !a.js) return false
       for (const [browser, minVer] of Object.entries(activeBrowserFilter)) {
-        if ((a.browserSupport[browser] || 999) > minVer) return false
+        const version = a.browserSupport?.[browser]
+        if (!Number.isFinite(version) || version > minVer) return false
       }
       return true
     })
 
-    if (!search) {
+    {
       result = [...result].sort((a, b) => {
         if (sort === 'name-az') return a.name.localeCompare(b.name)
         if (sort === 'name-za') return b.name.localeCompare(a.name)
@@ -136,11 +168,14 @@ const createAnimationsSlice = (set, get) => ({
 
 const createFavoritesSlice = (set, get) => ({
   favorites: [],
-  toggleFavorite: (id) => set(state => {
-    const idx = state.favorites.indexOf(id)
-    if (idx === -1) state.favorites.push(id)
-    else state.favorites.splice(idx, 1)
-  }),
+  toggleFavorite: (id) => {
+    if (!get().getAnimationById(id)) return
+    set(state => {
+      const idx = state.favorites.indexOf(id)
+      if (idx === -1) state.favorites.push(id)
+      else state.favorites.splice(idx, 1)
+    })
+  },
   isFavorite: (id) => get().favorites.includes(id),
   getFavoriteAnimations: () => {
     const { favorites, getAnimationById } = get()
@@ -151,6 +186,7 @@ const createFavoritesSlice = (set, get) => ({
 const createHistorySlice = (set, get) => ({
   history: [],
   addToHistory: (id) => set(state => {
+    if (!get().getAnimationById(id)) return
     state.history = state.history.filter(h => h.id !== id)
     state.history.unshift({ id, timestamp: new Date().toISOString() })
     if (state.history.length > 30) state.history = state.history.slice(0, 30)
@@ -162,10 +198,10 @@ const createHistorySlice = (set, get) => ({
   },
 })
 
-const createCompareSlice = (set) => ({
+const createCompareSlice = (set, get) => ({
   compareList: [],
   addToCompare: (id) => set(state => {
-    if (state.compareList.length < 4 && !state.compareList.includes(id)) {
+    if (get().getAnimationById(id) && state.compareList.length < 4 && !state.compareList.includes(id)) {
       state.compareList.push(id)
     }
   }),
@@ -179,18 +215,22 @@ const createCompareSlice = (set) => ({
 const createPlaylistSlice = (set) => ({
   playlists: [],
   createPlaylist: (name) => set(state => {
-    state.playlists.push({ id: nanoid(), name, items: [], createdAt: new Date().toISOString() })
+    const normalizedName = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (!normalizedName || state.playlists.length >= 50) return
+    state.playlists.push({ id: nanoid(), name: normalizedName, items: [], createdAt: new Date().toISOString() })
   }),
   deletePlaylist: (id) => set(state => {
     state.playlists = state.playlists.filter(p => p.id !== id)
   }),
   renamePlaylist: (id, name) => set(state => {
     const p = state.playlists.find(p => p.id === id)
-    if (p) p.name = name
+    const normalizedName = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (p && normalizedName) p.name = normalizedName
   }),
   addToPlaylist: (playlistId, animId) => set(state => {
     const p = state.playlists.find(p => p.id === playlistId)
-    if (p && !p.items.includes(animId)) p.items.push(animId)
+    const validIds = new Set([...ALL_ANIMATIONS, ...state.customAnimations].map(animation => animation.id))
+    if (p && validIds.has(animId) && !p.items.includes(animId) && p.items.length < 100) p.items.push(animId)
   }),
   removeFromPlaylist: (playlistId, animId) => set(state => {
     const p = state.playlists.find(p => p.id === playlistId)
@@ -198,7 +238,8 @@ const createPlaylistSlice = (set) => ({
   }),
   reorderPlaylist: (playlistId, newItems) => set(state => {
     const p = state.playlists.find(p => p.id === playlistId)
-    if (p) p.items = newItems
+    const validIds = new Set([...ALL_ANIMATIONS, ...state.customAnimations].map(animation => animation.id))
+    if (p) p.items = [...new Set(Array.isArray(newItems) ? newItems.filter(id => validIds.has(id)) : [])].slice(0, 100)
   }),
 })
 
@@ -253,33 +294,12 @@ const createBuilderSlice = (set) => ({
 
   reorderKeyframes: (newOrder) => set(state => { state.builderKeyframes = newOrder }),
 
-  exportBuilderCSS: () => {
-    const { builderName, builderKeyframes, builderDuration, builderEasing, builderIterations, builderDirection, builderDelay } = useStore.getState()
-    const stops = builderKeyframes.map(kf => {
-      const t = kf.transform
-      const f = kf.filter
-      const transformStr = `translateX(${t.translateX}px) translateY(${t.translateY}px) translateZ(${t.translateZ}px) rotateX(${t.rotateX}deg) rotateY(${t.rotateY}deg) rotateZ(${t.rotateZ}deg) scaleX(${t.scaleX}) scaleY(${t.scaleY}) skewX(${t.skewX}deg) skewY(${t.skewY}deg)`
-      const filterStr = `blur(${f.blur}px) brightness(${f.brightness}%) contrast(${f.contrast}%) hue-rotate(${f.hueRotate}deg) saturate(${f.saturate}%)`
-      return `  ${kf.percentage}% {\n    transform: ${transformStr};\n    opacity: ${kf.opacity};\n    filter: ${filterStr};${kf.backgroundColor ? `\n    background-color: ${kf.backgroundColor};` : ''}\n  }`
-    }).join('\n')
-    return `@keyframes ${builderName} {\n${stops}\n}\n\n.${builderName}-el {\n  animation: ${builderName} ${builderDuration}ms ${builderEasing} ${builderDelay}ms ${builderIterations} ${builderDirection};\n}`
-  },
+  exportBuilderCSS: () => buildBuilderCss(useStore.getState()),
 })
 
 const createThemeSlice = (set) => ({
   theme: 'dark',
-  customVars: {
-    '--primary-color': 'hsl(251, 100%, 69%)',
-    '--secondary-color': 'hsl(330, 100%, 71%)',
-    '--accent-color': 'hsl(170, 80%, 50%)',
-    '--surface-color': 'hsl(235, 22%, 11%)',
-    '--text-color': 'hsl(220, 20%, 95%)',
-    '--border-radius-base': '10px',
-    '--animation-speed-multiplier': '1',
-    '--shadow-intensity': '0.6',
-    '--blur-amount': '10px',
-    '--global-easing': 'cubic-bezier(0.4, 0, 0.2, 1)',
-  },
+  customVars: { ...DEFAULT_CUSTOM_VARS },
   savedPresets: [],
   toggleTheme: () => set(state => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark'
@@ -291,7 +311,10 @@ const createThemeSlice = (set) => ({
       state.customVars['--text-color'] = 'hsl(220, 20%, 95%)'
     }
   }),
-  setCustomVar: (key, value) => set(state => { state.customVars[key] = value }),
+  setCustomVar: (key, value) => set(state => {
+    if (!isValidCustomVar(key, value)) return
+    state.customVars[key] = value.trim()
+  }),
   resetCustomVars: () => set(state => {
     state.customVars = {
       '--primary-color': 'hsl(251, 100%, 69%)',
@@ -307,7 +330,9 @@ const createThemeSlice = (set) => ({
     }
   }),
   savePreset: (name) => set(state => {
-    state.savedPresets.push({ name, vars: { ...state.customVars } })
+    const normalizedName = typeof name === 'string' ? name.trim().slice(0, 80) : ''
+    if (!normalizedName || state.savedPresets.length >= 30) return
+    state.savedPresets.push({ name: normalizedName, vars: { ...state.customVars } })
   }),
   loadPreset: (name) => set(state => {
     const preset = state.savedPresets.find(p => p.name === name)
@@ -387,12 +412,15 @@ const createAnalyticsSlice = (set, get) => ({
     }
   }),
   recordView: (id) => set(state => {
+    if (!get().getAnimationById(id)) return
     state.viewCounts[id] = (state.viewCounts[id] || 0) + 1
   }),
   recordCopy: (id, tab) => set(state => {
-    state.copyEvents.push({ id, tab, timestamp: new Date().toISOString() })
+    if (!get().getAnimationById(id)) return
+    state.copyEvents.push({ id, tab: typeof tab === 'string' ? tab.slice(0, 40) : 'unknown', timestamp: new Date().toISOString() })
   }),
   recordDownload: (id) => set(state => {
+    if (!get().getAnimationById(id)) return
     state.downloadEvents.push({ id, timestamp: new Date().toISOString() })
   }),
   clearAnalytics: () => set(state => {
@@ -467,7 +495,7 @@ const useStore = create(
       ...createAnimationsSlice(set, get),
       ...createFavoritesSlice(set, get),
       ...createHistorySlice(set, get),
-      ...createCompareSlice(set),
+      ...createCompareSlice(set, get),
       ...createPlaylistSlice(set),
       ...createBuilderSlice(set),
       ...createThemeSlice(set),
@@ -478,7 +506,20 @@ const useStore = create(
     {
       name: 'css-motion-master-store',
       version: STORE_VERSION,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: name => {
+          try {
+            const value = localStorage.getItem(name)
+            if (value !== null) JSON.parse(value)
+            return value
+          } catch {
+            try { localStorage.removeItem(name) } catch {}
+            return null
+          }
+        },
+        setItem: (name, value) => { try { localStorage.setItem(name, value) } catch {} },
+        removeItem: name => { try { localStorage.removeItem(name) } catch {} },
+      })),
       partialize: (state) => ({
         favorites: state.favorites,
         history: state.history,
@@ -502,36 +543,11 @@ const useStore = create(
         fontSizeBase: state.fontSizeBase,
         customAnimations: state.customAnimations,
       }),
-      migrate: (persistedState, version) => {
-        const source = persistedState && typeof persistedState === 'object' ? persistedState : {}
-        const customAnimations = Array.isArray(source.customAnimations)
-          ? source.customAnimations.filter(animation => animation && typeof animation.id === 'string' && typeof animation.name === 'string' && typeof animation.css === 'string').slice(0, 200)
-          : []
-        const validIds = new Set([...ALL_ANIMATIONS, ...customAnimations].map(animation => animation.id))
-        const uniqueIds = values => [...new Set(Array.isArray(values) ? values.filter(id => typeof id === 'string' && validIds.has(id)) : [])]
-        const playlists = (Array.isArray(source.playlists) ? source.playlists : [])
-          .filter(playlist => playlist && typeof playlist.id === 'string' && typeof playlist.name === 'string')
-          .slice(0, 50)
-          .map(playlist => ({ ...playlist, name: playlist.name.slice(0, 80), items: uniqueIds(playlist.items).slice(0, 100) }))
-        const history = (Array.isArray(source.history) ? source.history : [])
-          .filter(entry => entry && typeof entry.id === 'string' && validIds.has(entry.id))
-          .slice(0, 30)
-          .map(entry => ({ id: entry.id, timestamp: Number.isFinite(Date.parse(entry.timestamp)) ? entry.timestamp : new Date().toISOString() }))
-        const customVars = Object.fromEntries(Object.entries(source.customVars || {})
-          .filter(([key, value]) => key.startsWith('--') && typeof value === 'string' && value.length <= 120))
-        return {
-          ...source,
-          theme: source.theme === 'light' ? 'light' : 'dark',
-          customAnimations,
-          favorites: uniqueIds(source.favorites),
-          history,
-          compareList: uniqueIds(source.compareList).slice(0, 4),
-          playlists,
-          customVars,
-          savedPresets: Array.isArray(source.savedPresets) ? source.savedPresets.slice(0, 30) : [],
-          fontSizeBase: Number.isFinite(Number(source.fontSizeBase)) ? Math.min(20, Math.max(12, Number(source.fontSizeBase))) : 16,
-        }
-      },
+      migrate: persistedState => normalizePersistedState(persistedState),
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...normalizePersistedState(persistedState),
+      }),
     }
   )
 )

@@ -18,14 +18,14 @@ export function useKeyboardShortcuts({ onClose, onPlayPause, onNext, onPrev, hov
       return
     }
 
-    if ((e.key === '/' || (e.ctrlKey && e.key === 'k'))) {
+    if (isEditing) return
+
+    if ((e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'k'))) {
       e.preventDefault()
       const searchInput = document.getElementById('global-search-input')
       if (searchInput) searchInput.focus()
       return
     }
-
-    if (isEditing) return
 
     if (e.key === '?') {
       e.preventDefault()

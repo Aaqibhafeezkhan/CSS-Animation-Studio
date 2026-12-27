@@ -120,6 +120,8 @@ export default function Analytics() {
         <button className="btn btn-ghost" onClick={handleClear}>Clear Data</button>
       </div>
 
+      <p className="analytics-disclaimer">Performance and complexity values are curated catalogue metadata. CSS property tiers are static heuristics, not live browser benchmarks.</p>
+
       <div className="analytics-stats-grid">
         {stats.map(s => (
           <div key={s.label} className="analytics-stat-card">

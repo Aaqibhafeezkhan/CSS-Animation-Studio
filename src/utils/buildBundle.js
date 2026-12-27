@@ -1,13 +1,65 @@
 import { saveAs } from 'file-saver'
 
-export function buildBundle(animations, vars = {}) {
-  if (!animations || animations.length === 0) {
-    throw new Error('No animations selected')
+const SAFE_CUSTOM_PROPERTY = /^--[a-z][a-z0-9-]{0,63}$/i
+const isSafeCustomValue = value => (typeof value === 'string' || typeof value === 'number') &&
+  String(value).length <= 120 &&
+  !/[;{}<>\x00-\x1f]/.test(String(value)) &&
+  !/(?:url\s*\(|expression\s*\(|javascript\s*:|@import)/i.test(String(value))
+
+function extractKeyframes(css) {
+  const blocks = []
+  const ranges = []
+  const pattern = /@keyframes\s+([\w-]+)\s*\{/g
+  let match
+
+  while ((match = pattern.exec(css)) !== null) {
+    const start = match.index
+    let depth = 0
+    let end = -1
+    for (let index = pattern.lastIndex - 1; index < css.length; index++) {
+      if (css[index] === '{') depth += 1
+      if (css[index] === '}') {
+        depth -= 1
+        if (depth === 0) {
+          end = index + 1
+          break
+        }
+      }
+    }
+    if (end === -1) throw new Error('An animation contains an unterminated @keyframes block.')
+
+    blocks.push({ name: match[1], css: css.slice(start, end) })
+    ranges.push([start, end])
+    pattern.lastIndex = end
   }
 
-  const rootVars = Object.entries(vars)
+  let cursor = 0
+  let withoutKeyframes = ''
+  ranges.forEach(([start, end]) => {
+    withoutKeyframes += css.slice(cursor, start) + '\n'
+    cursor = end
+  })
+  withoutKeyframes += css.slice(cursor)
+
+  return { blocks, withoutKeyframes }
+}
+
+export function buildBundle(animations, vars = {}) {
+  if (!Array.isArray(animations) || animations.length === 0) {
+    throw new Error('No animations selected')
+  }
+  if (animations.some(animation => !animation || typeof animation.name !== 'string' || typeof animation.css !== 'string')) {
+    throw new Error('Every selected animation must include a name and CSS source.')
+  }
+  if (!vars || typeof vars !== 'object' || Array.isArray(vars)) {
+    throw new Error('Theme variables must be supplied as an object.')
+  }
+
+  const rootVars = Object.entries(vars).filter(([key, value]) =>
+    SAFE_CUSTOM_PROPERTY.test(key) && isSafeCustomValue(value)
+  )
   const rootBlock = rootVars.length
-    ? `:root {\n${rootVars.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n\n`
+    ? ':root {\n' + rootVars.map(([key, value]) => '  ' + key + ': ' + value + ';').join('\n') + '\n}\n\n'
     : ''
 
   const seenKeyframes = new Set()
@@ -15,54 +67,44 @@ export function buildBundle(animations, vars = {}) {
   const keyframeBlocks = []
   const ruleBlocks = []
 
-  animations.forEach(anim => {
-    const css = anim.css
+  animations.forEach(animation => {
+    const { blocks, withoutKeyframes } = extractKeyframes(animation.css)
+    blocks.forEach(block => {
+      if (seenKeyframes.has(block.name)) return
+      seenKeyframes.add(block.name)
+      keyframeBlocks.push(block.css)
+    })
 
-    const kfRegex = /@keyframes\s+([\w-]+)\s*\{/g
-    let kfStart
-    while ((kfStart = kfRegex.exec(css)) !== null) {
-      const name = kfStart[1]
-      if (seenKeyframes.has(name)) continue
-      seenKeyframes.add(name)
-
-      let depth = 0
-      let i = kfStart.index
-      let blockStart = -1
-      while (i < css.length) {
-        if (css[i] === '{') { depth++; if (depth === 1) blockStart = i }
-        else if (css[i] === '}') {
-          depth--
-          if (depth === 0) {
-            keyframeBlocks.push(css.slice(kfStart.index, i + 1))
-            break
-          }
-        }
-        i++
-      }
-    }
-
-    const noKf = css.replace(/@keyframes[\s\S]*?\}\s*\}/g, '').trim()
-    const ruleRegex = /([^{}@]+)\{([^{}]*)\}/g
-    let ruleMatch
-    while ((ruleMatch = ruleRegex.exec(noKf)) !== null) {
-      const selector = ruleMatch[1].trim()
+    const rulePattern = /([^{}@]+)\{([^{}]*)\}/g
+    let match
+    while ((match = rulePattern.exec(withoutKeyframes)) !== null) {
+      const selector = match[1].trim()
       if (!selector) continue
-      const declarations = ruleMatch[2].trim()
-      const key = `${selector}{${declarations}}`
+      const declarations = match[2].trim()
+      if (!declarations) continue
+      const key = selector + '{' + declarations + '}'
       if (seenRules.has(key)) continue
       seenRules.add(key)
-      ruleBlocks.push(`${selector} {\n  ${declarations.split(';').map(d => d.trim()).filter(Boolean).join(';\n  ')};\n}`)
+      const safeDeclarations = declarations.split(';').map(value => value.trim()).filter(Boolean)
+      if (!safeDeclarations.every(value => !/[{}<>\x00-\x1f]/.test(value))) {
+        throw new Error('An animation contains an invalid CSS declaration.')
+      }
+      ruleBlocks.push(selector + ' {\n  ' + safeDeclarations.join(';\n  ') + ';\n}')
     }
   })
 
-  const header = `/* CSS Motion Master — Animation Bundle */\n/* Generated: ${new Date().toISOString()} */\n/* Animations: ${animations.map(a => a.name).join(', ')} */\n\n`
+  const header = '/* CSS Animation Studio — Animation Bundle */\n' +
+    '/* Generated: ' + new Date().toISOString() + ' */\n' +
+    '/* Animations: ' + animations.map(animation => animation.name).join(', ') + ' */\n\n'
 
-  return header + rootBlock + keyframeBlocks.join('\n\n') + '\n\n' + ruleBlocks.join('\n\n')
+  return header + rootBlock +
+    (keyframeBlocks.length ? keyframeBlocks.join('\n\n') + '\n\n' : '') +
+    ruleBlocks.join('\n\n')
 }
 
 export function downloadBundle(animations, vars = {}) {
   const css = buildBundle(animations, vars)
   const blob = new Blob([css], { type: 'text/css;charset=utf-8' })
-  saveAs(blob, 'css-motion-bundle.css')
+  saveAs(blob, 'css-animation-studio-bundle.css')
   return css
 }

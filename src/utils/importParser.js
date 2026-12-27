@@ -69,16 +69,21 @@ function parseAnimation(name, body) {
   if (!stops.length) return null
   if (stops.length > MAX_STOPS) throw new Error('An animation can contain no more than 100 keyframe stops.')
   const properties = [...new Set(Object.values(keyframes).flatMap(stop => Object.keys(stop)))]
-  const safeName = name.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60) || 'imported'
-  const keyframeCss = '@keyframes ' + safeName + ' {\n' + stops
+  const normalizedName = name.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60) || 'imported'
+  const safeName = ['none', 'initial', 'inherit', 'unset', 'revert', 'revert-layer'].includes(normalizedName)
+    ? 'animation-' + normalizedName
+    : normalizedName
+  const now = new Date().toISOString()
+  const id = 'custom-' + nanoid(8)
+  const animationName = safeName + '-' + id.slice(7)
+  const className = 'custom-' + animationName
+  const keyframeCss = '@keyframes ' + animationName + ' {\n' + stops
     .sort((a, b) => Number.parseFloat(a) - Number.parseFloat(b))
     .map(stop => '  ' + stop + ' { ' + Object.entries(keyframes[stop]).map(([key, value]) => key + ': ' + value + ';').join(' ') + ' }')
     .join('\n') + '\n}'
-  const now = new Date().toISOString()
-  const className = 'custom-' + safeName
-  const css = keyframeCss + '\n\n.' + className + '-el { animation: ' + safeName + ' 1s ease infinite; }'
+  const css = keyframeCss + '\n\n.' + className + '-el { animation: ' + animationName + ' 1s ease infinite; }'
   return {
-    id: 'custom-' + nanoid(8),
+    id,
     name: name.slice(0, 80),
     slug: className,
     category: 'custom',
@@ -98,8 +103,8 @@ function parseAnimation(name, body) {
     js: null,
     keyframes,
     variants: [
-      { name: 'Fast', css: keyframeCss + '\n\n.' + className + '-el { animation: ' + safeName + ' 0.5s ease infinite; }' },
-      { name: 'Slow', css: keyframeCss + '\n\n.' + className + '-el { animation: ' + safeName + ' 2s ease infinite; }' },
+      { name: 'Fast', css: keyframeCss + '\n\n.' + className + '-el { animation: ' + animationName + ' 0.5s ease infinite; }' },
+      { name: 'Slow', css: keyframeCss + '\n\n.' + className + '-el { animation: ' + animationName + ' 2s ease infinite; }' },
     ],
     relatedIds: [],
   }
