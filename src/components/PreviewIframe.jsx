@@ -4,9 +4,11 @@ import { useIntersectionObserver } from '../hooks/useIntersectionObserver.js'
 import useStore from '../store/useStore.js'
 import './PreviewIframe.css'
 
-export default function PreviewIframe({ animation, variant = null, stagger = false, speed = 1 }) {
+export default function PreviewIframe({ animation, variant = null, stagger = false, speed }) {
   const iframeRef = useRef(null)
   const customVars = useStore(state => state.customVars)
+  const defaultSpeed = useStore(state => state.defaultSpeed)
+  const playbackSpeed = speed ?? defaultSpeed
   const previewQuality = useStore(state => state.previewQuality)
   const reducedMotion = useStore(state => state.reducedMotion)
   const { ref: wrapperRef, isIntersecting } = useIntersectionObserver({ threshold: 0.05, rootMargin: '200px' })
@@ -32,9 +34,9 @@ export default function PreviewIframe({ animation, variant = null, stagger = fal
     const iframe = iframeRef.current
     if (!iframe) return
     const active = getActiveCss()
-    const doc = buildPreviewDoc(active, customVars, { speed, quality: previewQuality, stagger })
+    const doc = buildPreviewDoc(active, customVars, { speed: playbackSpeed, quality: previewQuality, stagger })
     iframe.srcdoc = doc
-  }, [getActiveCss, customVars, speed, previewQuality, stagger])
+  }, [getActiveCss, customVars, playbackSpeed, previewQuality, stagger])
 
   useEffect(() => {
     if (isIntersecting) inject()
