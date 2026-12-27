@@ -8,11 +8,12 @@ export function buildPreviewDoc(animation, vars = {}, options = {}) {
     '--surface-color': 'hsl(235, 22%, 11%)',
     '--text-color': 'hsl(220, 20%, 95%)',
     '--border-radius-base': '10px',
-    '--animation-speed-multiplier': String(speed),
+    '--animation-speed-multiplier': '1',
     '--shadow-intensity': '0.6',
     '--blur-amount': '10px',
     '--global-easing': 'cubic-bezier(0.4, 0, 0.2, 1)',
     ...vars,
+    '--preview-playback-rate': String(speed),
   }).map(([k, v]) => `  ${k}: ${v};`).join('\n')
 
   const willChange = quality === 'high' ? 'will-change: transform, opacity;' : ''
@@ -30,7 +31,7 @@ export function buildPreviewDoc(animation, vars = {}, options = {}) {
       padding: 16px;
       overflow: hidden;
     }
-    * { animation-duration: calc(var(--animation-speed-multiplier, 1) * 1s) !important; }
+    * { animation-duration: calc(var(--animation-speed-multiplier, 1) * 1s / var(--preview-playback-rate, 1)) !important; }
     ${willChange ? `[class] { ${willChange} }` : ''}
   `
 

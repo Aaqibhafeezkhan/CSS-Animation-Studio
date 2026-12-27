@@ -18,9 +18,13 @@ export default function AnimationDetail() {
   const { copyText, buildAnimationUrl } = useShareUrl()
 
   const animation = getAnimationBySlug(slug)
-  const [speed, setSpeed] = useState(1)
+  const defaultSpeed = useStore(state => state.defaultSpeed)
+  const [localSpeed, setSpeed] = useState(null)
+  const speed = localSpeed ?? defaultSpeed
   const [variant, setVariant] = useState(null)
   const [selected, setSelected] = useState(null)
+
+  useEffect(() => { setSpeed(null) }, [slug])
 
   const all = [...animations, ...customAnimations]
   const similar = animation ? similarAnimations(animation, all, 4) : []
