@@ -69,7 +69,14 @@ export default function Playlists() {
                 className={`playlists-item ${activePlaylist?.id === pl.id ? 'playlists-item--active' : ''}`}
                 onClick={() => setActivePlaylist(pl)}
                 tabIndex={0}
-                onKeyDown={e => e.key === 'Enter' && setActivePlaylist(pl)}
+                onKeyDown={e => {
+                  if (e.target !== e.currentTarget) return
+                  if (e.key === 'Enter') setActivePlaylist(pl)
+                  if (e.key === ' ') {
+                    e.preventDefault()
+                    setActivePlaylist(pl)
+                  }
+                }}
                 role="button"
                 aria-selected={activePlaylist?.id === pl.id}
               >
