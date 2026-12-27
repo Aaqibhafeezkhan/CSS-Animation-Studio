@@ -128,7 +128,14 @@ export default function Builder() {
                   onClick={() => setActiveKfId(kf.id)}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={e => e.key === 'Enter' && setActiveKfId(kf.id)}
+                  onKeyDown={e => {
+                    if (e.target !== e.currentTarget) return
+                    if (e.key === 'Enter') setActiveKfId(kf.id)
+                    if (e.key === ' ') {
+                      e.preventDefault()
+                      setActiveKfId(kf.id)
+                    }
+                  }}
                 >
                   <span className="builder-kf-pct">{kf.percentage}%</span>
                   {builderKeyframes.length > 2 && (
