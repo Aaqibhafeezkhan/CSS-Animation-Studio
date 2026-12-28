@@ -474,7 +474,7 @@ const createNotificationSlice = (set) => ({
 })
 
 const createSettingsSlice = (set) => ({
-  reducedMotion: typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  reducedMotion: typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   previewQuality: 'high',
   defaultSpeed: 1,
   autoPlay: true,

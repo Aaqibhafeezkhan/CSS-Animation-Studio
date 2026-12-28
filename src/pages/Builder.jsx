@@ -22,16 +22,33 @@ export default function Builder() {
     addCustomAnimation, pushNotification,
   } = useStore()
 
-  const [activeKfId, setActiveKfId] = useState(builderKeyframes[0]?.id)
+  const [selectedKfId, setSelectedKfId] = useState(builderKeyframes[0]?.id)
   const [preview, setPreview] = useState(false)
   const previewRef = useRef(null)
 
-  const activeKf = builderKeyframes.find(kf => kf.id === activeKfId) || builderKeyframes[0]
+  // Resolve the selection against the current stops so a stale id can never be
+  // used for edits: if the selected stop is gone, the first remaining stop is active.
+  const activeKf = builderKeyframes.find(kf => kf.id === selectedKfId) || builderKeyframes[0]
+  const activeKfId = activeKf?.id
 
   const css = exportBuilderCSS()
 
   const updateTransform = (key, value) => {
     updateKeyframeStop(activeKfId, { transform: { ...activeKf.transform, [key]: +value } })
+  }
+
+  // Removing the active stop selects its previous neighbour, otherwise the next
+  // stop, otherwise the first remaining stop. Removing an inactive stop keeps the
+  // current selection.
+  const handleRemoveStop = (id) => {
+    const index = builderKeyframes.findIndex(kf => kf.id === id)
+    if (index === -1 || builderKeyframes.length <= 2) return
+    const wasActive = id === activeKfId
+    const remaining = builderKeyframes.filter(kf => kf.id !== id)
+    removeKeyframeStop(id)
+    if (!wasActive) return
+    const next = remaining[index - 1] || remaining[index] || remaining[0]
+    setSelectedKfId(next ? next.id : null)
   }
 
   const handleSave = () => {
@@ -130,15 +147,15 @@ export default function Builder() {
                 <div
                   key={kf.id}
                   className={`builder-kf-item ${activeKfId === kf.id ? 'builder-kf-item--active' : ''}`}
-                  onClick={() => setActiveKfId(kf.id)}
+                  onClick={() => setSelectedKfId(kf.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={e => {
                     if (e.target !== e.currentTarget) return
-                    if (e.key === 'Enter') setActiveKfId(kf.id)
+                    if (e.key === 'Enter') setSelectedKfId(kf.id)
                     if (e.key === ' ') {
                       e.preventDefault()
-                      setActiveKfId(kf.id)
+                      setSelectedKfId(kf.id)
                     }
                   }}
                 >
@@ -146,7 +163,7 @@ export default function Builder() {
                   {builderKeyframes.length > 2 && (
                     <button
                       className="icon-btn-xs"
-                      onClick={e => { e.stopPropagation(); removeKeyframeStop(kf.id) }}
+                      onClick={e => { e.stopPropagation(); handleRemoveStop(kf.id) }}
                       aria-label="Remove keyframe stop"
                     >
                       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
