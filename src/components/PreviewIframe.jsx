@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback } from 'react'
+import { useRef, useEffect, useCallback, useState } from 'react'
 import { buildPreviewDoc } from '../utils/buildPreviewDoc.js'
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver.js'
 import useStore from '../store/useStore.js'
@@ -11,7 +11,15 @@ export default function PreviewIframe({ animation, variant = null, stagger = fal
   const playbackSpeed = speed ?? defaultSpeed
   const previewQuality = useStore(state => state.previewQuality)
   const reducedMotion = useStore(state => state.reducedMotion)
+  const autoPlay = useStore(state => state.autoPlay)
+  const [documentHidden, setDocumentHidden] = useState(() => document.hidden)
   const { ref: wrapperRef, isIntersecting } = useIntersectionObserver({ threshold: 0.05, rootMargin: '200px' })
+
+  useEffect(() => {
+    const handleVisibilityChange = () => setDocumentHidden(document.hidden)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [])
 
   const getActiveCss = useCallback(() => {
     if (variant) {
@@ -26,9 +34,9 @@ export default function PreviewIframe({ animation, variant = null, stagger = fal
     if (!iframe?.contentWindow) return
     iframe.contentWindow.postMessage({
       type: 'preview-animation-control',
-      action: isIntersecting && !reducedMotion ? 'play' : 'pause',
+      action: isIntersecting && autoPlay && !reducedMotion && !documentHidden ? 'play' : 'pause',
     }, '*')
-  }, [isIntersecting, reducedMotion])
+  }, [isIntersecting, autoPlay, reducedMotion, documentHidden])
 
   const inject = useCallback(() => {
     const iframe = iframeRef.current
