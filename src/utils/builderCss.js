@@ -109,5 +109,5 @@ export function buildBuilderCss(config) {
     const filter = 'blur(' + f.blur + 'px) brightness(' + f.brightness + '%) contrast(' + f.contrast + '%) hue-rotate(' + f.hueRotate + 'deg) saturate(' + f.saturate + '%)'
     return '  ' + stop.percentage + '% {\n    transform: ' + transform + ';\n    opacity: ' + stop.opacity + ';\n    filter: ' + filter + ';' + (stop.backgroundColor ? '\n    background-color: ' + stop.backgroundColor + ';' : '') + '\n  }'
   }).join('\n')
-  return '@keyframes ' + name + ' {\n' + declarations + '\n}\n\n.' + name + '-el {\n  animation: ' + name + ' ' + duration + 'ms ' + easing + ' ' + delay + 'ms ' + iterations + ' ' + direction + ';\n}'
+  return '@keyframes ' + name + ' {\n' + declarations + '\n}\n\n.' + name + '-el {\n  animation: ' + name + ' ' + duration + 'ms ' + easing + ' ' + delay + 'ms ' + iterations + ' ' + direction + ';\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .' + name + '-el {\n    animation: none;\n  }\n}'
 }
