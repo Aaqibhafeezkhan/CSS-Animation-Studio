@@ -88,6 +88,21 @@ it('pauses previews when the document is hidden and resumes when it becomes visi
   expect(preview.srcdoc).toBe(srcdoc)
 })
 
+it('applies the saved Auto Play state when the iframe finishes loading', () => {
+  const animation = useStore.getState().animations[0]
+  useStore.getState().setAutoPlay(false)
+  render(<PreviewIframe animation={animation} />)
+  const preview = screen.getByTitle('Preview of ' + animation.name)
+  const postMessage = vi.spyOn(preview.contentWindow, 'postMessage')
+
+  fireEvent.load(preview)
+  expect(lastControl(postMessage)).toEqual({ type: 'preview-animation-control', action: 'pause' })
+
+  act(() => useStore.getState().setAutoPlay(true))
+  fireEvent.load(preview)
+  expect(lastControl(postMessage)).toEqual({ type: 'preview-animation-control', action: 'play' })
+})
+
 it('does not resume when Auto Play is disabled or Reduced Motion is enabled', () => {
   const animation = useStore.getState().animations[0]
   render(<PreviewIframe animation={animation} />)

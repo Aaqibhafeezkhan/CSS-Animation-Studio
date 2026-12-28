@@ -20,6 +20,15 @@ describe('buildPreviewDoc', () => {
     expect(doc).not.toContain('Preview paused')
   })
 
+  it('does not start animations until the parent sends a playback command', () => {
+    const doc = buildPreviewDoc(animation)
+
+    expect(doc).toContain("event.source !== window.parent")
+    expect(doc).toContain("window.addEventListener('message'")
+    expect(doc).not.toContain("window.addEventListener('load'")
+    expect(doc).not.toContain("controlPreviewAnimations('play')")
+  })
+
   it('ignores unsupported control commands from the parent window', () => {
     const doc = buildPreviewDoc(animation)
 
