@@ -4,7 +4,7 @@ import { immer } from 'zustand/middleware/immer'
 import { nanoid } from 'nanoid'
 import Fuse from 'fuse.js'
 import ALL_ANIMATIONS from '../animations/index.js'
-import { buildBuilderCss } from '../utils/builderCss.js'
+import { buildBuilderCss, findAvailableKeyframePercentage, nextKeyframePercentage } from '../utils/builderCss.js'
 import { DEFAULT_CUSTOM_VARS, isValidCustomVar, normalizePersistedState } from '../utils/persistedState.js'
 
 const STORE_VERSION = 3
@@ -271,8 +271,10 @@ const createBuilderSlice = (set) => ({
   setBuilderDelay: (d) => set(state => { state.builderDelay = d }),
 
   addKeyframeStop: () => set(state => {
+    const percentage = nextKeyframePercentage(state.builderKeyframes.map(kf => kf.percentage))
+    if (percentage === null) return
     state.builderKeyframes.push({
-      id: nanoid(), percentage: 50,
+      id: nanoid(), percentage,
       transform: { translateX: 0, translateY: 0, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 },
       opacity: 1, backgroundColor: '',
       filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 }
@@ -288,7 +290,13 @@ const createBuilderSlice = (set) => ({
 
   updateKeyframeStop: (id, updates) => set(state => {
     const kf = state.builderKeyframes.find(kf => kf.id === id)
-    if (kf) Object.assign(kf, updates)
+    if (!kf) return
+    const nextUpdates = { ...updates }
+    if (Object.hasOwn(nextUpdates, 'percentage')) {
+      const occupied = state.builderKeyframes.filter(stop => stop.id !== id).map(stop => stop.percentage)
+      nextUpdates.percentage = findAvailableKeyframePercentage(occupied, nextUpdates.percentage) ?? kf.percentage
+    }
+    Object.assign(kf, nextUpdates)
     state.builderKeyframes.sort((a, b) => a.percentage - b.percentage)
   }),
 

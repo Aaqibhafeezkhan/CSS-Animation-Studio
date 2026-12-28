@@ -37,6 +37,42 @@ function boundedNumber(value, fallback, min, max) {
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
 }
 
+export function findAvailableKeyframePercentage(percentages, preferred = 50) {
+  const occupied = new Set(
+    (Array.isArray(percentages) ? percentages : [])
+      .map(value => Math.round(boundedNumber(value, NaN, 0, 100)))
+      .filter(Number.isFinite)
+  )
+  const target = Math.round(boundedNumber(preferred, 50, 0, 100))
+  if (!occupied.has(target)) return target
+  for (let distance = 1; distance <= 100; distance += 1) {
+    if (target + distance <= 100 && !occupied.has(target + distance)) return target + distance
+    if (target - distance >= 0 && !occupied.has(target - distance)) return target - distance
+  }
+  return null
+}
+
+export function nextKeyframePercentage(percentages) {
+  const occupied = [...new Set(
+    (Array.isArray(percentages) ? percentages : [])
+      .map(value => Math.round(boundedNumber(value, NaN, 0, 100)))
+      .filter(Number.isFinite)
+  )].sort((a, b) => a - b)
+  if (occupied.length >= 101) return null
+  if (occupied.length === 0) return 50
+  let best = null
+  const consider = (start, end) => {
+    if (end - start < 2) return
+    const percentage = Math.round((start + end) / 2)
+    const gap = end - start
+    if (!best || gap > best.gap) best = { percentage, gap }
+  }
+  consider(-1, occupied[0])
+  for (let index = 1; index < occupied.length; index += 1) consider(occupied[index - 1], occupied[index])
+  consider(occupied[occupied.length - 1], 101)
+  return best?.percentage ?? findAvailableKeyframePercentage(occupied)
+}
+
 function normalizeEasing(value) {
   if (typeof value !== 'string') return 'ease-in-out'
   const easing = value.trim()
@@ -93,9 +129,12 @@ export function buildBuilderCss(config) {
   const direction = DIRECTIONS.has(config?.builderDirection) ? config.builderDirection : 'normal'
   const inputStops = Array.isArray(config?.builderKeyframes) ? config.builderKeyframes.filter(stop => stop && typeof stop === 'object').slice(0, 100) : []
   let stops = inputStops.map(normalizedStop).sort((a, b) => a.percentage - b.percentage)
-  const unique = new Map()
-  stops.forEach(stop => unique.set(stop.percentage, stop))
-  stops = [...unique.values()]
+  const usedPercentages = []
+  stops = stops.map(stop => {
+    const percentage = findAvailableKeyframePercentage(usedPercentages, stop.percentage)
+    usedPercentages.push(percentage)
+    return { ...stop, percentage }
+  }).sort((a, b) => a.percentage - b.percentage)
   if (stops.length < 2) {
     const start = stops[0] || normalizedStop(DEFAULT_STOP, 0)
     const end = { ...start, percentage: 100, transform: { ...start.transform }, filter: { ...start.filter } }

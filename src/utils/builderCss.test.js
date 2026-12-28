@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBuilderCss, normalizeAnimationName } from './builderCss.js'
+import { buildBuilderCss, findAvailableKeyframePercentage, nextKeyframePercentage, normalizeAnimationName } from './builderCss.js'
 
 const base = {
   builderName: 'myAnimation',
@@ -38,6 +38,35 @@ describe('builder CSS generation', () => {
       '  }\n' +
       '}'
     )
+  })
+
+  it('chooses distinct percentages for repeated Add Stop actions', () => {
+    const percentages = [0, 100]
+    for (let index = 0; index < 4; index += 1) percentages.push(nextKeyframePercentage(percentages))
+    expect(percentages).toEqual([0, 100, 50, 25, 75, 13])
+    expect(new Set(percentages).size).toBe(percentages.length)
+  })
+
+  it('resolves a percentage collision to the nearest available slot', () => {
+    expect(findAvailableKeyframePercentage([0, 50, 100], 50)).toBe(51)
+    expect(findAvailableKeyframePercentage([0, 50, 51, 100], 50)).toBe(49)
+    expect(findAvailableKeyframePercentage(Array.from({ length: 101 }, (_, index) => index), 50)).toBeNull()
+  })
+
+  it('keeps every stop in generated CSS when percentages collide', () => {
+    const css = buildBuilderCss({
+      ...base,
+      builderKeyframes: [
+        { percentage: 0, opacity: 1 },
+        { percentage: 50, opacity: 0.4 },
+        { percentage: 50, opacity: 0.6 },
+        { percentage: 100, opacity: 0.8 },
+      ],
+    })
+    expect(css).toContain('  50% {')
+    expect(css).toContain('  51% {')
+    expect(css).toContain('opacity: 0.4')
+    expect(css).toContain('opacity: 0.6')
   })
 
   it('clamps invalid timing and keyframe values and rejects CSS injection', () => {
