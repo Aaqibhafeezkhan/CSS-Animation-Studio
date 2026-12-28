@@ -55,6 +55,13 @@
   color: var(--text-primary);
 }
 
+.action-menu__item:focus-visible {
+  outline: 2px solid var(--primary, #6c63ff);
+  outline-offset: -2px;
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+}
+
 .action-menu__submenu-parent {
   position: relative;
 }
@@ -75,6 +82,10 @@
   box-shadow: var(--shadow-lg);
   z-index: 201;
   overflow: hidden;
+}
+
+.action-menu__submenu.action-menu__submenu--open {
+  display: block;
 }
 
 .action-menu__item--sub {
