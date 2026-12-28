@@ -39,4 +39,47 @@ describe('importParser', () => {
     const [animation] = importParser('@keyframes safe { to { opacity: 1; position: fixed; } }')
     expect(animation.css).not.toContain('position: fixed')
   })
+
+  it('preserves custom properties with whitespace, mixed case and var fallbacks', () => {
+    const [animation] = importParser(
+      '@keyframes travel { from { --motion-distance : 0px ; --AccentColor: red; opacity: 0; } to { --motion-distance: var(--motion-distance-end, 10px); --AccentColor: blue; opacity: 1; } }'
+    )
+    expect(animation.keyframes['0%']).toMatchObject({
+      '--motion-distance': '0px',
+      '--AccentColor': 'red',
+      opacity: '0',
+    })
+    expect(animation.keyframes['100%']).toMatchObject({
+      '--motion-distance': 'var(--motion-distance-end, 10px)',
+      '--AccentColor': 'blue',
+    })
+    expect(animation.animatedProperties).toEqual(
+      expect.arrayContaining(['--motion-distance', '--AccentColor', 'opacity'])
+    )
+    expect(animation.css).toContain('--motion-distance: var(--motion-distance-end, 10px);')
+    expect(animation.css).toContain('--AccentColor: blue;')
+  })
+
+  it('rejects malformed custom property names and unsafe custom property values', () => {
+    for (const source of [
+      '@keyframes x { to { --: 1; } }',
+      '@keyframes x { to { --bad name: 1; } }',
+      '@keyframes x { to { --bad!: 1; } }',
+    ]) {
+      expect(() => importParser(source)).toThrow('invalid custom property name')
+    }
+    for (const value of [
+      'url(javascript:alert(1))',
+      'expression(alert(1))',
+      '</style>',
+      '-moz-binding: url(x)',
+    ]) {
+      expect(() => importParser('@keyframes x { to { --token: ' + value + '; } }')).toThrow()
+    }
+  })
+
+  it('applies the 500-character value limit to custom properties', () => {
+    const [animation] = importParser('@keyframes long { to { --token: ' + 'a'.repeat(600) + '; } }')
+    expect(animation.keyframes['100%']['--token']).toHaveLength(500)
+  })
 })
