@@ -18,6 +18,11 @@ export default function Analytics() {
   const { viewCounts, copyEvents, downloadEvents, sessions, getTopViewed, getCopyEventsByDay, getCopyTabDistribution, getTotalSessionTime, clearAnalytics, pushNotification } = useStore()
 
   const topViewed = getTopViewed(8)
+  const topViewedLabels = topViewed.map(e => e.animation.name)
+  const topViewedCounts = topViewed.map(e => e.count)
+  // Rebuild the Top Viewed chart when any label, count or ordering changes.
+  // Depending on the row count alone left stale bars after views were added.
+  const topViewedSignature = JSON.stringify([topViewedLabels, topViewedCounts])
   const copyByDay = getCopyEventsByDay(14)
   const tabDist = getCopyTabDistribution()
   const totalMs = getTotalSessionTime()
@@ -33,10 +38,10 @@ export default function Analytics() {
   useChart(barRef, {
     type: 'bar',
     data: {
-      labels: topViewed.map(e => e.animation.name),
+      labels: topViewedLabels,
       datasets: [{
         label: 'Views',
-        data: topViewed.map(e => e.count),
+        data: topViewedCounts,
         backgroundColor: 'hsla(251,100%,69%,0.7)',
         borderColor: 'hsl(251,100%,69%)',
         borderWidth: 1,
@@ -51,7 +56,7 @@ export default function Analytics() {
         y: { grid: { color: 'hsla(220,20%,50%,0.15)' }, ticks: { color: 'hsl(220,20%,65%)', stepSize: 1 }, beginAtZero: true },
       },
     },
-  }, [topViewed.length])
+  }, [topViewedSignature])
 
   useChart(lineRef, {
     type: 'line',
