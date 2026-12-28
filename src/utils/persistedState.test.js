@@ -51,6 +51,9 @@ describe('--global-easing validation', () => {
       'cubic-bezier(.25, .1, .25, 1)',
       'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
       'CUBIC-BEZIER(0.25, 0.1, 0.25, 1)',
+      'cubic-bezier(1e-1, 0, 5e-1, 1)',
+      'cubic-bezier(5E-1, -2e-1, .5, 1.5e+0)',
+      'cubic-bezier(0., 0, .5, 1)',
     ]) {
       expect(isValidCustomVar('--global-easing', value), value).toBe(true)
     }
@@ -76,6 +79,8 @@ describe('--global-easing validation', () => {
       'cubic-bezier(0.5, 1, 1.01, 0)',
       'cubic-bezier(2, 0, 0.5, 1)',
       'cubic-bezier(0.5, 0, 5, 1)',
+      'cubic-bezier(-1e-1, 0, 0.5, 1)',
+      'cubic-bezier(0.5, 0, 1.01e0, 1)',
     ]) {
       expect(isValidCustomVar('--global-easing', value), value).toBe(false)
     }
@@ -91,6 +96,7 @@ describe('--global-easing validation', () => {
       'cubic-bezier(0.4, Infinity, 0.5, 1)',
       'cubic-bezier(0.4, 0, 0.5, -Infinity)',
       'cubic-bezier(1e2, 0, 0.5, 1)',
+      'cubic-bezier(1e999, 0, 0.5, 1)',
       'cubic-bezier(0.4., 0, 0.2, 1)',
       'cubic-bezier(0.4; 0; 0.2; 1)',
       'cubic-bezier(0.4, 0, 0.2, 1); color: red',
