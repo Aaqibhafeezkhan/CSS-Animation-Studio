@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { nanoid } from 'nanoid'
 import useStore from '../store/useStore.js'
 import { EASINGS } from '../constants/easings.js'
+import { MAX_BORDER_RADIUS, normalizeBorderRadius } from '../utils/builderCss.js'
 import './Builder.css'
 
 const ELEMENTS = ['div', 'button', 'span', 'p', 'img']
@@ -30,6 +31,7 @@ export default function Builder() {
   // used for edits: if the selected stop is gone, the first remaining stop is active.
   const activeKf = builderKeyframes.find(kf => kf.id === selectedKfId) || builderKeyframes[0]
   const activeKfId = activeKf?.id
+  const activeBorderRadius = normalizeBorderRadius(activeKf?.borderRadius)
 
   const css = exportBuilderCSS()
 
@@ -200,6 +202,12 @@ export default function Builder() {
                 </div>
               ))}
               <div className="builder-field">
+                <label className="builder-label" htmlFor="builder-border-radius">Border radius: {activeBorderRadius}px</label>
+                <input className="builder-range" id="builder-border-radius" type="range" min="0" max={MAX_BORDER_RADIUS}
+                  value={activeBorderRadius}
+                  onChange={e => updateKeyframeStop(activeKfId, { borderRadius: e.target.valueAsNumber })} />
+              </div>
+              <div className="builder-field">
                 <label className="builder-label">Opacity: {activeKf.opacity}</label>
                 <input className="builder-range" type="range" min="0" max="1" step="0.01"
                   value={activeKf.opacity}
@@ -222,7 +230,6 @@ export default function Builder() {
                 width: builderWidth,
                 height: builderHeight,
                 background: builderBg,
-                borderRadius: '12px',
               }}
             />
           </div>

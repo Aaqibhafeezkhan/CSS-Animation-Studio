@@ -28,6 +28,31 @@ describe('builder CSS generation', () => {
     expect(css).toContain('.hello-world-el')
   })
 
+  it('defaults older keyframes and the element radius to 12px', () => {
+    const css = buildBuilderCss(base)
+    expect(css).toMatch(/\n  0% \{[^}]*border-radius: 12px;/)
+    expect(css).toMatch(/\n  100% \{[^}]*border-radius: 12px;/)
+    expect(css).toContain('.myAnimation-el {\n  border-radius: 12px;')
+  })
+
+  it.each([
+    [0, 0],
+    [120, 120],
+    [-30, 0],
+    [250, 120],
+    [28.6, 29],
+    ['30px', 12],
+    [null, 12],
+  ])('generates a valid radius for a saved value of %j', (value, expected) => {
+    const css = buildBuilderCss({
+      ...base,
+      builderKeyframes: [{ ...base.builderKeyframes[0], borderRadius: value }, base.builderKeyframes[1]],
+    })
+
+    expect(css).toMatch(new RegExp(`\\n  0% \\{[^}]*border-radius: ${expected}px;`))
+    expect(css).toMatch(/\n  100% \{[^}]*border-radius: 12px;/)
+  })
+
   it('keeps the normal animation and adds a scoped reduced-motion fallback', () => {
     const css = buildBuilderCss({ ...base, builderName: 'hello world' })
     expect(css).toContain('  animation: hello-world 1000ms ease-in-out 0ms infinite normal;')

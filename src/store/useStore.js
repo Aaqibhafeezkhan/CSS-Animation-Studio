@@ -4,7 +4,7 @@ import { immer } from 'zustand/middleware/immer'
 import { nanoid } from 'nanoid'
 import Fuse from 'fuse.js'
 import ALL_ANIMATIONS from '../animations/index.js'
-import { buildBuilderCss, findAvailableKeyframePercentage, nextKeyframePercentage } from '../utils/builderCss.js'
+import { buildBuilderCss, DEFAULT_BORDER_RADIUS, findAvailableKeyframePercentage, nextKeyframePercentage, normalizeBorderRadius } from '../utils/builderCss.js'
 import { DEFAULT_CUSTOM_VARS, isValidCustomVar, normalizePersistedState } from '../utils/persistedState.js'
 
 const STORE_VERSION = 3
@@ -249,8 +249,8 @@ const createBuilderSlice = (set) => ({
   builderHeight: 120,
   builderBg: '#6c63ff',
   builderKeyframes: [
-    { id: nanoid(), percentage: 0, transform: { translateX: 0, translateY: 0, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 }, opacity: 1, backgroundColor: '', filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 } },
-    { id: nanoid(), percentage: 100, transform: { translateX: 0, translateY: -30, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 }, opacity: 1, backgroundColor: '', filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 } },
+    { id: nanoid(), percentage: 0, transform: { translateX: 0, translateY: 0, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 }, opacity: 1, backgroundColor: '', borderRadius: DEFAULT_BORDER_RADIUS, filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 } },
+    { id: nanoid(), percentage: 100, transform: { translateX: 0, translateY: -30, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 }, opacity: 1, backgroundColor: '', borderRadius: DEFAULT_BORDER_RADIUS, filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 } },
   ],
   builderName: 'myAnimation',
   builderDuration: 1000,
@@ -276,7 +276,7 @@ const createBuilderSlice = (set) => ({
     state.builderKeyframes.push({
       id: nanoid(), percentage,
       transform: { translateX: 0, translateY: 0, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 },
-      opacity: 1, backgroundColor: '',
+      opacity: 1, backgroundColor: '', borderRadius: DEFAULT_BORDER_RADIUS,
       filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 }
     })
     state.builderKeyframes.sort((a, b) => a.percentage - b.percentage)
@@ -295,6 +295,9 @@ const createBuilderSlice = (set) => ({
     if (Object.hasOwn(nextUpdates, 'percentage')) {
       const occupied = state.builderKeyframes.filter(stop => stop.id !== id).map(stop => stop.percentage)
       nextUpdates.percentage = findAvailableKeyframePercentage(occupied, nextUpdates.percentage) ?? kf.percentage
+    }
+    if (Object.hasOwn(nextUpdates, 'borderRadius')) {
+      nextUpdates.borderRadius = normalizeBorderRadius(nextUpdates.borderRadius)
     }
     Object.assign(kf, nextUpdates)
     state.builderKeyframes.sort((a, b) => a.percentage - b.percentage)
