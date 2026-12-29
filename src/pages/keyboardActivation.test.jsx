@@ -36,10 +36,17 @@ describe('Builder reduced motion', () => {
   it('updates the live preview when the reduced motion setting changes', () => {
     const { container } = render(<Builder />)
     const preview = container.querySelector('.example-el')
+    const generatedCss = container.querySelector('.builder-canvas style').textContent
     expect(preview.style.animationPlayState).toBe('running')
+    expect(generatedCss).toContain('@media (prefers-reduced-motion: reduce)')
 
     act(() => useStore.getState().setReducedMotion(true))
     expect(preview.style.animationPlayState).toBe('paused')
+    expect(container.querySelector('.builder-canvas style').textContent).toBe(generatedCss)
+
+    act(() => useStore.getState().setReducedMotion(false))
+    expect(preview.style.animationPlayState).toBe('running')
+    expect(container.querySelector('.builder-canvas style').textContent).toBe(generatedCss)
   })
 })
 
