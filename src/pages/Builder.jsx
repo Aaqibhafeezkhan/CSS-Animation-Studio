@@ -16,6 +16,7 @@ export default function Builder() {
   const {
     builderKeyframes, builderName, builderDuration, builderEasing, builderIterations,
     builderDirection, builderDelay, builderBg, builderWidth, builderHeight,
+    reducedMotion,
     setBuilderName, setBuilderDuration, setBuilderEasing, setBuilderIterations,
     setBuilderDirection, setBuilderDelay, setBuilderBg, setBuilderWidth, setBuilderHeight,
     addKeyframeStop, removeKeyframeStop, updateKeyframeStop, exportBuilderCSS,
@@ -206,6 +207,7 @@ export default function Builder() {
                 height: builderHeight,
                 background: builderBg,
                 borderRadius: '12px',
+                animationPlayState: reducedMotion ? 'paused' : 'running',
               }}
             />
           </div>
