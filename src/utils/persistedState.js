@@ -29,6 +29,18 @@ function isSafeCssScalar(value) {
     !/(?:url\s*\(|expression\s*\(|javascript\s*:|@import)/i.test(value)
 }
 
+const CUBIC_BEZIER_RE = /^cubic-bezier\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)$/i
+
+function isValidCubicBezier(value) {
+  const match = CUBIC_BEZIER_RE.exec(value)
+  if (!match) return false
+  const [x1, y1, x2, y2] = match.slice(1).map(Number)
+  if (![x1, y1, x2, y2].every(Number.isFinite)) return false
+  // CSS requires both X coordinates within 0..1; Y coordinates may be any
+  // finite value (for example overshoot curves like cubic-bezier(0.34, 1.56, 0.64, 1)).
+  return x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1
+}
+
 export function isValidCustomVar(key, value) {
   if (!Object.prototype.hasOwnProperty.call(DEFAULT_CUSTOM_VARS, key) || !isSafeCssScalar(value)) return false
   if (['--primary-color', '--secondary-color', '--accent-color', '--surface-color', '--text-color'].includes(key)) {
@@ -50,7 +62,7 @@ export function isValidCustomVar(key, value) {
   }
   if (key === '--global-easing') {
     return ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'].includes(value) ||
-      /^cubic-bezier\(\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*\)$/i.test(value) ||
+      isValidCubicBezier(value) ||
       /^steps\(\s*\d+\s*(?:,\s*(?:start|end))?\s*\)$/i.test(value)
   }
   return false

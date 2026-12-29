@@ -35,14 +35,21 @@ function extractBlocks(css) {
   return blocks
 }
 
+const CUSTOM_PROPERTY_NAME = /^--[A-Za-z0-9_-]+$/
+
 function parseDeclarations(body) {
   const declarations = {}
   body.split(';').forEach(part => {
     const separator = part.indexOf(':')
     if (separator < 1) return
-    const property = part.slice(0, separator).trim().toLowerCase()
+    const rawProperty = part.slice(0, separator).trim()
+    const isCustomProperty = rawProperty.startsWith('--')
+    if (isCustomProperty && !CUSTOM_PROPERTY_NAME.test(rawProperty)) {
+      throw new Error('The imported CSS contains an invalid custom property name.')
+    }
+    const property = isCustomProperty ? rawProperty : rawProperty.toLowerCase()
     const value = part.slice(separator + 1).trim()
-    if (!KNOWN_PROPS.has(property) || !value) return
+    if ((!isCustomProperty && !KNOWN_PROPS.has(property)) || !value) return
     if (/[{}<>\u0000-\u001f]/.test(value) || /url\s*\(|expression\s*\(|javascript\s*:|@import|behavior\s*:|-moz-binding/i.test(value)) {
       throw new Error('The imported CSS contains an unsafe value for ' + property + '.')
     }

@@ -67,9 +67,7 @@ export function buildPreviewDoc(animation, vars = {}, options = {}) {
       ) return
       controlPreviewAnimations(event.data.action)
     })
-    window.addEventListener('load', () => {
-      controlPreviewAnimations('play')
-    })
+
   `
 
   return `<!DOCTYPE html>

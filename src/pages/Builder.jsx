@@ -2,15 +2,19 @@ import { useState, useEffect, useRef } from 'react'
 import { nanoid } from 'nanoid'
 import useStore from '../store/useStore.js'
 import { EASINGS } from '../constants/easings.js'
+import {
+  MAX_ANIMATION_NAME_LENGTH, MAX_BORDER_RADIUS, MAX_EXPORTED_KEYFRAMES,
+  normalizeAnimationName, normalizeBorderRadius,
+} from '../utils/builderCss.js'
 import './Builder.css'
 
 const ELEMENTS = ['div', 'button', 'span', 'p', 'img']
 const SIZES = [40, 60, 80, 100, 120, 160, 200]
-const normalizeAnimationName = value => String(value || '')
+const normalizeNameInput = value => String(value || '')
   .trim()
   .replace(/[^a-zA-Z0-9_-]+/g, '-')
   .replace(/^-+|-+$/g, '')
-  .slice(0, 48) || 'my-animation'
+  .slice(0, MAX_ANIMATION_NAME_LENGTH) || 'my-animation'
 
 export default function Builder() {
   const {
@@ -23,11 +27,15 @@ export default function Builder() {
     addCustomAnimation, pushNotification,
   } = useStore()
 
-  const [activeKfId, setActiveKfId] = useState(builderKeyframes[0]?.id)
+  const [selectedKfId, setSelectedKfId] = useState(builderKeyframes[0]?.id)
   const [preview, setPreview] = useState(false)
   const previewRef = useRef(null)
 
-  const activeKf = builderKeyframes.find(kf => kf.id === activeKfId) || builderKeyframes[0]
+  // Resolve the selection against the current stops so a stale id can never be
+  // used for edits: if the selected stop is gone, the first remaining stop is active.
+  const activeKf = builderKeyframes.find(kf => kf.id === selectedKfId) || builderKeyframes[0]
+  const activeKfId = activeKf?.id
+  const activeBorderRadius = normalizeBorderRadius(activeKf?.borderRadius)
 
   const css = exportBuilderCSS()
 
@@ -35,12 +43,33 @@ export default function Builder() {
     updateKeyframeStop(activeKfId, { transform: { ...activeKf.transform, [key]: +value } })
   }
 
+  // Removing the active stop selects its previous neighbour, otherwise the next
+  // stop, otherwise the first remaining stop. Removing an inactive stop keeps the
+  // current selection.
+  const handleRemoveStop = (id) => {
+    const index = builderKeyframes.findIndex(kf => kf.id === id)
+    if (index === -1 || builderKeyframes.length <= 2) return
+    const wasActive = id === activeKfId
+    const remaining = builderKeyframes.filter(kf => kf.id !== id)
+    removeKeyframeStop(id)
+    if (!wasActive) return
+    const next = remaining[index - 1] || remaining[index] || remaining[0]
+    setSelectedKfId(next ? next.id : null)
+  }
+
   const handleSave = () => {
     const now = new Date().toISOString()
     const safeName = normalizeAnimationName(builderName)
     const id = `custom-${nanoid()}`
-    const uniqueName = `${safeName}-${id.slice(7)}`
-    const css = exportBuilderCSS().replaceAll(safeName, uniqueName)
+    const suffix = id.slice('custom-'.length)
+    const namePrefix = safeName.slice(0, MAX_ANIMATION_NAME_LENGTH - suffix.length - 1)
+    const uniqueName = normalizeAnimationName(`${namePrefix}-${suffix}`)
+    const exportedKeyframes = builderKeyframes.slice(0, MAX_EXPORTED_KEYFRAMES)
+    const firstRadius = normalizeBorderRadius(exportedKeyframes[0]?.borderRadius)
+    const animatedProperties = ['transform', 'opacity']
+    if (exportedKeyframes.some(kf => normalizeBorderRadius(kf.borderRadius) !== firstRadius)) {
+      animatedProperties.push('border-radius')
+    }
     addCustomAnimation({
       id,
       name: safeName,
@@ -52,9 +81,9 @@ export default function Builder() {
       addedAt: now, updatedAt: now, author: 'Builder',
       browserSupport: { chrome: 43, firefox: 16, safari: 9, edge: 12 },
       performanceScore: 8, complexityScore: 3,
-      animatedProperties: ['transform', 'opacity'],
+      animatedProperties,
       triggerType: 'auto',
-      css, html: `<div class="${uniqueName}-el">Preview</div>`, js: null,
+      css: exportBuilderCSS(uniqueName), html: `<div class="${uniqueName}-el">Preview</div>`, js: null,
       keyframes: {}, variants: [], relatedIds: [],
     })
     pushNotification(`Saved "${safeName}" to Library`, 'success')
@@ -72,7 +101,7 @@ export default function Builder() {
             <h3 className="builder-section-title">Animation</h3>
             <div className="builder-field">
               <label className="builder-label">Name</label>
-              <input className="builder-input" value={builderName} maxLength={64} onChange={e => setBuilderName(normalizeAnimationName(e.target.value))} />
+              <input className="builder-input" value={builderName} maxLength={64} onChange={e => setBuilderName(normalizeNameInput(e.target.value))} />
             </div>
             <div className="builder-field">
               <label className="builder-label">Duration: {builderDuration}ms</label>
@@ -131,15 +160,15 @@ export default function Builder() {
                 <div
                   key={kf.id}
                   className={`builder-kf-item ${activeKfId === kf.id ? 'builder-kf-item--active' : ''}`}
-                  onClick={() => setActiveKfId(kf.id)}
+                  onClick={() => setSelectedKfId(kf.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={e => {
                     if (e.target !== e.currentTarget) return
-                    if (e.key === 'Enter') setActiveKfId(kf.id)
+                    if (e.key === 'Enter') setSelectedKfId(kf.id)
                     if (e.key === ' ') {
                       e.preventDefault()
-                      setActiveKfId(kf.id)
+                      setSelectedKfId(kf.id)
                     }
                   }}
                 >
@@ -147,7 +176,7 @@ export default function Builder() {
                   {builderKeyframes.length > 2 && (
                     <button
                       className="icon-btn-xs"
-                      onClick={e => { e.stopPropagation(); removeKeyframeStop(kf.id) }}
+                      onClick={e => { e.stopPropagation(); handleRemoveStop(kf.id) }}
                       aria-label="Remove keyframe stop"
                     >
                       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -184,6 +213,12 @@ export default function Builder() {
                 </div>
               ))}
               <div className="builder-field">
+                <label className="builder-label" htmlFor="builder-border-radius">Border radius: {activeBorderRadius}px</label>
+                <input className="builder-range" id="builder-border-radius" type="range" min="0" max={MAX_BORDER_RADIUS}
+                  value={activeBorderRadius}
+                  onChange={e => updateKeyframeStop(activeKfId, { borderRadius: e.target.valueAsNumber })} />
+              </div>
+              <div className="builder-field">
                 <label className="builder-label">Opacity: {activeKf.opacity}</label>
                 <input className="builder-range" type="range" min="0" max="1" step="0.01"
                   value={activeKf.opacity}
@@ -206,8 +241,6 @@ export default function Builder() {
                 width: builderWidth,
                 height: builderHeight,
                 background: builderBg,
-                borderRadius: '12px',
-                animationPlayState: reducedMotion ? 'paused' : 'running',
               }}
             />
           </div>

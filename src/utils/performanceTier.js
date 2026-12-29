@@ -1,5 +1,5 @@
 const COMPOSITE_PROPS = new Set(['transform', 'opacity'])
-const PAINT_PROPS = new Set(['background', 'background-color', 'color', 'filter', 'box-shadow', 'border-color', 'outline', 'text-shadow', 'fill', 'stroke'])
+const PAINT_PROPS = new Set(['background', 'background-color', 'color', 'filter', 'box-shadow', 'border-color', 'border-radius', 'outline', 'text-shadow', 'fill', 'stroke'])
 const LAYOUT_PROPS = new Set(['width', 'height', 'top', 'left', 'right', 'bottom', 'margin', 'padding', 'border', 'border-width', 'font-size', 'line-height', 'letter-spacing'])
 
 export const TIERS = {

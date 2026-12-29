@@ -1,8 +1,14 @@
+export const DEFAULT_BORDER_RADIUS = 12
+export const MAX_BORDER_RADIUS = 120
+export const MAX_ANIMATION_NAME_LENGTH = 48
+export const MAX_EXPORTED_KEYFRAMES = 100
+
 const DEFAULT_STOP = {
   percentage: 0,
   transform: { translateX: 0, translateY: 0, translateZ: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0 },
   opacity: 1,
   backgroundColor: '',
+  borderRadius: DEFAULT_BORDER_RADIUS,
   filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 },
 }
 const TRANSFORM_LIMITS = {
@@ -24,7 +30,7 @@ export function normalizeAnimationName(value) {
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
+    .slice(0, MAX_ANIMATION_NAME_LENGTH)
   if (!normalized) return 'my-animation'
   if (['none', 'initial', 'inherit', 'unset', 'revert', 'revert-layer'].includes(normalized.toLowerCase())) return 'animation-' + normalized
   return /^[0-9]/.test(normalized) || /^-[0-9]/.test(normalized)
@@ -35,6 +41,47 @@ export function normalizeAnimationName(value) {
 function boundedNumber(value, fallback, min, max) {
   const number = Number(value)
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
+}
+
+export function normalizeBorderRadius(value) {
+  const numericValue = typeof value === 'number' ? value : undefined
+  return Math.round(boundedNumber(numericValue, DEFAULT_BORDER_RADIUS, 0, MAX_BORDER_RADIUS))
+}
+
+export function findAvailableKeyframePercentage(percentages, preferred = 50) {
+  const occupied = new Set(
+    (Array.isArray(percentages) ? percentages : [])
+      .map(value => Math.round(boundedNumber(value, NaN, 0, 100)))
+      .filter(Number.isFinite)
+  )
+  const target = Math.round(boundedNumber(preferred, 50, 0, 100))
+  if (!occupied.has(target)) return target
+  for (let distance = 1; distance <= 100; distance += 1) {
+    if (target + distance <= 100 && !occupied.has(target + distance)) return target + distance
+    if (target - distance >= 0 && !occupied.has(target - distance)) return target - distance
+  }
+  return null
+}
+
+export function nextKeyframePercentage(percentages) {
+  const occupied = [...new Set(
+    (Array.isArray(percentages) ? percentages : [])
+      .map(value => Math.round(boundedNumber(value, NaN, 0, 100)))
+      .filter(Number.isFinite)
+  )].sort((a, b) => a - b)
+  if (occupied.length >= 101) return null
+  if (occupied.length === 0) return 50
+  let best = null
+  const consider = (start, end) => {
+    if (end - start < 2) return
+    const percentage = Math.round((start + end) / 2)
+    const gap = end - start
+    if (!best || gap > best.gap) best = { percentage, gap }
+  }
+  consider(-1, occupied[0])
+  for (let index = 1; index < occupied.length; index += 1) consider(occupied[index - 1], occupied[index])
+  consider(occupied[occupied.length - 1], 101)
+  return best?.percentage ?? findAvailableKeyframePercentage(occupied)
 }
 
 function normalizeEasing(value) {
@@ -78,12 +125,13 @@ function normalizedStop(stop, index) {
     transform,
     opacity: boundedNumber(stop?.opacity, 1, 0, 1),
     backgroundColor: normalizeColor(stop?.backgroundColor),
+    borderRadius: normalizeBorderRadius(stop?.borderRadius),
     filter,
   }
 }
 
-export function buildBuilderCss(config) {
-  const name = normalizeAnimationName(config?.builderName)
+export function buildBuilderCss(config, animationName = config?.builderName) {
+  const name = normalizeAnimationName(animationName)
   const duration = boundedNumber(config?.builderDuration, 1000, 100, 5000)
   const delay = boundedNumber(config?.builderDelay, 0, 0, 2000)
   const easing = normalizeEasing(config?.builderEasing)
@@ -91,11 +139,16 @@ export function buildBuilderCss(config) {
     ? 'infinite'
     : String(Math.round(boundedNumber(config?.builderIterations, 1, 1, 1000)))
   const direction = DIRECTIONS.has(config?.builderDirection) ? config.builderDirection : 'normal'
-  const inputStops = Array.isArray(config?.builderKeyframes) ? config.builderKeyframes.filter(stop => stop && typeof stop === 'object').slice(0, 100) : []
+  const inputStops = Array.isArray(config?.builderKeyframes)
+    ? config.builderKeyframes.filter(stop => stop && typeof stop === 'object').slice(0, MAX_EXPORTED_KEYFRAMES)
+    : []
   let stops = inputStops.map(normalizedStop).sort((a, b) => a.percentage - b.percentage)
-  const unique = new Map()
-  stops.forEach(stop => unique.set(stop.percentage, stop))
-  stops = [...unique.values()]
+  const usedPercentages = []
+  stops = stops.map(stop => {
+    const percentage = findAvailableKeyframePercentage(usedPercentages, stop.percentage)
+    usedPercentages.push(percentage)
+    return { ...stop, percentage }
+  }).sort((a, b) => a.percentage - b.percentage)
   if (stops.length < 2) {
     const start = stops[0] || normalizedStop(DEFAULT_STOP, 0)
     const end = { ...start, percentage: 100, transform: { ...start.transform }, filter: { ...start.filter } }
@@ -107,7 +160,15 @@ export function buildBuilderCss(config) {
     const f = stop.filter
     const transform = 'translateX(' + t.translateX + 'px) translateY(' + t.translateY + 'px) translateZ(' + t.translateZ + 'px) rotateX(' + t.rotateX + 'deg) rotateY(' + t.rotateY + 'deg) rotateZ(' + t.rotateZ + 'deg) scaleX(' + t.scaleX + ') scaleY(' + t.scaleY + ') skewX(' + t.skewX + 'deg) skewY(' + t.skewY + 'deg)'
     const filter = 'blur(' + f.blur + 'px) brightness(' + f.brightness + '%) contrast(' + f.contrast + '%) hue-rotate(' + f.hueRotate + 'deg) saturate(' + f.saturate + '%)'
-    return '  ' + stop.percentage + '% {\n    transform: ' + transform + ';\n    opacity: ' + stop.opacity + ';\n    filter: ' + filter + ';' + (stop.backgroundColor ? '\n    background-color: ' + stop.backgroundColor + ';' : '') + '\n  }'
+    return '  ' + stop.percentage + '% {\n' +
+      '    transform: ' + transform + ';\n' +
+      '    opacity: ' + stop.opacity + ';\n' +
+      '    border-radius: ' + stop.borderRadius + 'px;\n' +
+      '    filter: ' + filter + ';' +
+      (stop.backgroundColor ? '\n    background-color: ' + stop.backgroundColor + ';' : '') + '\n  }'
   }).join('\n')
-  return '@keyframes ' + name + ' {\n' + declarations + '\n}\n\n.' + name + '-el {\n  animation: ' + name + ' ' + duration + 'ms ' + easing + ' ' + delay + 'ms ' + iterations + ' ' + direction + ';\n}'
+  return '@keyframes ' + name + ' {\n' + declarations + '\n}\n\n' +
+    '.' + name + '-el {\n  border-radius: ' + DEFAULT_BORDER_RADIUS + 'px;\n' +
+    '  animation: ' + name + ' ' + duration + 'ms ' + easing + ' ' + delay + 'ms ' + iterations + ' ' + direction + ';\n}\n\n' +
+    '@media (prefers-reduced-motion: reduce) {\n  .' + name + '-el {\n    animation: none;\n  }\n}'
 }

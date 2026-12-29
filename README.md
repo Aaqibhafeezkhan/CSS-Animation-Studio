@@ -91,8 +91,8 @@ npm run preview
 2. Enter an animation name.
 3. Configure duration, delay, easing, iterations, and direction.
 4. Adjust the preview element's dimensions and appearance.
-5. Add keyframe stops and configure transforms and opacity.
-6. Review the generated CSS.
+5. Add keyframe stops and configure transforms, opacity, and corner radius. The **Border radius** control applies to the selected stop and accepts 0–120 px, with 12 px as the default.
+6. Review the generated CSS. It keeps the configured animation by default and disables it when the visitor requests reduced motion.
 7. Select **Save to Library** to keep the custom animation.
 
 ## Importing CSS
