@@ -24,6 +24,10 @@ export function useLocalFile() {
     downloadFile(css, filename, 'text/css')
   }, [downloadFile])
 
+  const downloadJs = useCallback((js, filename = 'animation.js') => {
+    downloadFile(js, filename, 'text/javascript')
+  }, [downloadFile])
+
   const downloadHtml = useCallback((html, filename = 'animation.html') => {
     downloadFile(html, filename, 'text/html')
   }, [downloadFile])
@@ -63,5 +67,5 @@ export function useLocalFile() {
     input.click()
   }, [])
 
-  return { downloadFile, downloadJson, downloadCss, downloadHtml, readJsonFile, readTextFile, triggerFileInput }
+  return { downloadFile, downloadJson, downloadCss, downloadJs, downloadHtml, readJsonFile, readTextFile, triggerFileInput }
 }

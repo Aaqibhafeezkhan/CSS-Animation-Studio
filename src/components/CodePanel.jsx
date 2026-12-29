@@ -12,7 +12,7 @@ export default function CodePanel({ animation, variant = null }) {
   const [copied, setCopied] = useState(false)
   const { recordCopy, pushNotification, customVars } = useStore()
   const { copyText } = useShareUrl()
-  const { downloadCss, downloadHtml } = useLocalFile()
+  const { downloadCss, downloadJs, downloadHtml } = useLocalFile()
 
   const getActiveAnimation = useCallback(() => {
     if (variant) {
@@ -51,11 +51,11 @@ export default function CodePanel({ animation, variant = null }) {
     } else if (activeTab === 'html') {
       downloadHtml(active.html || '', `${active.slug}.html`)
     } else {
-      downloadCss(getCode(), `${active.slug}.js`)
+      downloadJs(getCode(), `${active.slug}.js`)
     }
     recordCopy(animation.id, 'download')
     pushNotification(`Downloaded ${animation.name}`, 'success')
-  }, [activeTab, getActiveAnimation, getCode, downloadCss, downloadHtml, recordCopy, animation, pushNotification])
+  }, [activeTab, getActiveAnimation, getCode, downloadCss, downloadJs, downloadHtml, recordCopy, animation, pushNotification])
 
   const code = getCode()
   const highlighted = activeTab === 'css' ? highlightCss(code) : null
