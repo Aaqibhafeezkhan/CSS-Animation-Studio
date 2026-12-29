@@ -8,6 +8,7 @@ afterEach(cleanup)
 
 beforeEach(() => {
   useStore.setState({ playlists: [] })
+  useStore.setState({ reducedMotion: false })
   useStore.getState().setBuilderName('example')
   useStore.setState({
     builderKeyframes: [
@@ -28,6 +29,17 @@ beforeEach(() => {
         filter: { blur: 0, brightness: 100, contrast: 100, hueRotate: 0, saturate: 100 },
       },
     ],
+  })
+})
+
+describe('Builder reduced motion', () => {
+  it('updates the live preview when the reduced motion setting changes', () => {
+    const { container } = render(<Builder />)
+    const preview = container.querySelector('.example-el')
+    expect(preview.style.animationPlayState).toBe('running')
+
+    act(() => useStore.getState().setReducedMotion(true))
+    expect(preview.style.animationPlayState).toBe('paused')
   })
 })
 
