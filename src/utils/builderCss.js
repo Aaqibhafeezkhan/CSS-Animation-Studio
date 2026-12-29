@@ -1,5 +1,7 @@
 export const DEFAULT_BORDER_RADIUS = 12
 export const MAX_BORDER_RADIUS = 120
+export const MAX_ANIMATION_NAME_LENGTH = 48
+export const MAX_EXPORTED_KEYFRAMES = 100
 
 const DEFAULT_STOP = {
   percentage: 0,
@@ -28,7 +30,7 @@ export function normalizeAnimationName(value) {
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
+    .slice(0, MAX_ANIMATION_NAME_LENGTH)
   if (!normalized) return 'my-animation'
   if (['none', 'initial', 'inherit', 'unset', 'revert', 'revert-layer'].includes(normalized.toLowerCase())) return 'animation-' + normalized
   return /^[0-9]/.test(normalized) || /^-[0-9]/.test(normalized)
@@ -128,8 +130,8 @@ function normalizedStop(stop, index) {
   }
 }
 
-export function buildBuilderCss(config) {
-  const name = normalizeAnimationName(config?.builderName)
+export function buildBuilderCss(config, animationName = config?.builderName) {
+  const name = normalizeAnimationName(animationName)
   const duration = boundedNumber(config?.builderDuration, 1000, 100, 5000)
   const delay = boundedNumber(config?.builderDelay, 0, 0, 2000)
   const easing = normalizeEasing(config?.builderEasing)
@@ -137,7 +139,9 @@ export function buildBuilderCss(config) {
     ? 'infinite'
     : String(Math.round(boundedNumber(config?.builderIterations, 1, 1, 1000)))
   const direction = DIRECTIONS.has(config?.builderDirection) ? config.builderDirection : 'normal'
-  const inputStops = Array.isArray(config?.builderKeyframes) ? config.builderKeyframes.filter(stop => stop && typeof stop === 'object').slice(0, 100) : []
+  const inputStops = Array.isArray(config?.builderKeyframes)
+    ? config.builderKeyframes.filter(stop => stop && typeof stop === 'object').slice(0, MAX_EXPORTED_KEYFRAMES)
+    : []
   let stops = inputStops.map(normalizedStop).sort((a, b) => a.percentage - b.percentage)
   const usedPercentages = []
   stops = stops.map(stop => {

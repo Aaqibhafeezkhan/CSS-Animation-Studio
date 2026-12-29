@@ -305,7 +305,7 @@ const createBuilderSlice = (set) => ({
 
   reorderKeyframes: (newOrder) => set(state => { state.builderKeyframes = newOrder }),
 
-  exportBuilderCSS: () => buildBuilderCss(useStore.getState()),
+  exportBuilderCSS: animationName => buildBuilderCss(useStore.getState(), animationName),
 })
 
 const createThemeSlice = (set) => ({

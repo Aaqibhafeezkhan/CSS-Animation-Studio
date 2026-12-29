@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Builder from './Builder.jsx'
 import useStore from '../store/useStore.js'
+import { analyzeAnimation, TIERS } from '../utils/performanceTier.js'
 
 afterEach(cleanup)
 
@@ -231,7 +232,7 @@ describe('Builder keyframe border radius', () => {
     expectRadiusInPreviewAndExport(100, 120)
   })
 
-  it('saves radius CSS to the library and preserves earlier saved CSS', async () => {
+  it('saves an animation named radius without changing its CSS declarations', async () => {
     const { name, version } = useStore.persist.getOptions()
     const legacy = {
       id: 'custom-legacy-radius-test', name: 'Legacy animation', slug: 'legacy-radius-test',
@@ -242,11 +243,36 @@ describe('Builder keyframe border radius', () => {
     await useStore.persist.rehydrate()
     render(<Builder />)
 
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'radius' } })
     fireEvent.change(radiusControl(), { target: { value: '48' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save to Library' }))
 
     const [original, saved] = JSON.parse(localStorage.getItem(name)).state.customAnimations
+    const savedName = saved.html.match(/class="([^"]+)-el"/)[1]
     expect(original.css).toBe(legacy.css)
+    expect(savedName).toMatch(/^radius-/)
+    expect(saved.css).toContain(`@keyframes ${savedName} {`)
+    expect(saved.css).toContain(`.${savedName}-el {`)
+    expect(saved.css).toContain(`animation: ${savedName} `)
     expect(saved.css).toMatch(/\n  0% \{[^}]*border-radius: 48px;/)
+    expect(saved.css).toMatch(/\n  100% \{[^}]*border-radius: 12px;/)
+    expect(saved.animatedProperties).toEqual(['transform', 'opacity', 'border-radius'])
+    expect(analyzeAnimation(saved.animatedProperties)).toContainEqual({ property: 'border-radius', tier: TIERS.PAINT })
+  })
+
+  it('keeps saved CSS and HTML in sync for a long name and a constant radius', () => {
+    render(<Builder />)
+
+    const name = 'a'.repeat(48)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: name } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Library' }))
+
+    const saved = useStore.getState().customAnimations.at(-1)
+    const savedName = saved.html.match(/class="([^"]+)-el"/)[1]
+    expect(savedName).toMatch(/^a+-[\w-]+$/)
+    expect(saved.css).toContain(`@keyframes ${savedName} {`)
+    expect(saved.css).toContain(`.${savedName}-el {`)
+    expect(saved.css).toContain(`animation: ${savedName} `)
+    expect(saved.animatedProperties).toEqual(['transform', 'opacity'])
   })
 })

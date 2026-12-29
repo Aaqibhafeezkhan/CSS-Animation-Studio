@@ -2,16 +2,19 @@ import { useState, useEffect, useRef } from 'react'
 import { nanoid } from 'nanoid'
 import useStore from '../store/useStore.js'
 import { EASINGS } from '../constants/easings.js'
-import { MAX_BORDER_RADIUS, normalizeBorderRadius } from '../utils/builderCss.js'
+import {
+  MAX_ANIMATION_NAME_LENGTH, MAX_BORDER_RADIUS, MAX_EXPORTED_KEYFRAMES,
+  normalizeAnimationName, normalizeBorderRadius,
+} from '../utils/builderCss.js'
 import './Builder.css'
 
 const ELEMENTS = ['div', 'button', 'span', 'p', 'img']
 const SIZES = [40, 60, 80, 100, 120, 160, 200]
-const normalizeAnimationName = value => String(value || '')
+const normalizeNameInput = value => String(value || '')
   .trim()
   .replace(/[^a-zA-Z0-9_-]+/g, '-')
   .replace(/^-+|-+$/g, '')
-  .slice(0, 48) || 'my-animation'
+  .slice(0, MAX_ANIMATION_NAME_LENGTH) || 'my-animation'
 
 export default function Builder() {
   const {
@@ -57,8 +60,15 @@ export default function Builder() {
     const now = new Date().toISOString()
     const safeName = normalizeAnimationName(builderName)
     const id = `custom-${nanoid()}`
-    const uniqueName = `${safeName}-${id.slice(7)}`
-    const css = exportBuilderCSS().replaceAll(safeName, uniqueName)
+    const suffix = id.slice('custom-'.length)
+    const namePrefix = safeName.slice(0, MAX_ANIMATION_NAME_LENGTH - suffix.length - 1)
+    const uniqueName = normalizeAnimationName(`${namePrefix}-${suffix}`)
+    const exportedKeyframes = builderKeyframes.slice(0, MAX_EXPORTED_KEYFRAMES)
+    const firstRadius = normalizeBorderRadius(exportedKeyframes[0]?.borderRadius)
+    const animatedProperties = ['transform', 'opacity']
+    if (exportedKeyframes.some(kf => normalizeBorderRadius(kf.borderRadius) !== firstRadius)) {
+      animatedProperties.push('border-radius')
+    }
     addCustomAnimation({
       id,
       name: safeName,
@@ -70,9 +80,9 @@ export default function Builder() {
       addedAt: now, updatedAt: now, author: 'Builder',
       browserSupport: { chrome: 43, firefox: 16, safari: 9, edge: 12 },
       performanceScore: 8, complexityScore: 3,
-      animatedProperties: ['transform', 'opacity'],
+      animatedProperties,
       triggerType: 'auto',
-      css, html: `<div class="${uniqueName}-el">Preview</div>`, js: null,
+      css: exportBuilderCSS(uniqueName), html: `<div class="${uniqueName}-el">Preview</div>`, js: null,
       keyframes: {}, variants: [], relatedIds: [],
     })
     pushNotification(`Saved "${safeName}" to Library`, 'success')
@@ -90,7 +100,7 @@ export default function Builder() {
             <h3 className="builder-section-title">Animation</h3>
             <div className="builder-field">
               <label className="builder-label">Name</label>
-              <input className="builder-input" value={builderName} maxLength={64} onChange={e => setBuilderName(normalizeAnimationName(e.target.value))} />
+              <input className="builder-input" value={builderName} maxLength={64} onChange={e => setBuilderName(normalizeNameInput(e.target.value))} />
             </div>
             <div className="builder-field">
               <label className="builder-label">Duration: {builderDuration}ms</label>
