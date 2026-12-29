@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Builder from './Builder.jsx'
 import useStore from '../store/useStore.js'
+import { analyzeAnimation, TIERS } from '../utils/performanceTier.js'
 
 afterEach(cleanup)
 
@@ -37,6 +38,14 @@ const controls = heading => {
 }
 const cssPreview = () => document.querySelector('.builder-pre').textContent
 const stopById = id => useStore.getState().builderKeyframes.find(kf => kf.id === id)
+const radiusControl = () => screen.getByRole('slider', { name: /border radius/i })
+
+function expectRadiusInPreviewAndExport(percentage, radius) {
+  const css = cssPreview()
+  expect(document.querySelector('.builder-canvas style').textContent).toBe(css)
+  expect(useStore.getState().exportBuilderCSS()).toBe(css)
+  expect(css).toMatch(new RegExp(`\\n  ${percentage}% \\{[^}]*border-radius: ${radius}px;`))
+}
 
 beforeEach(() => {
   seedKeyframes([
@@ -172,5 +181,98 @@ describe('Builder keyframe deletion keeps a valid selection', () => {
     expect(useStore.getState().builderKeyframes.map(kf => kf.id)).toEqual(['start', 'end'])
     expect(activeRows()).toHaveLength(1)
     expect(rowFor(0).className).toContain('builder-kf-item--active')
+  })
+})
+
+describe('Builder keyframe border radius', () => {
+  it('keeps the default radius for old keyframes and freshly added stops', () => {
+    render(<Builder />)
+
+    expect(radiusControl().value).toBe('12')
+    expectRadiusInPreviewAndExport(0, 12)
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Stop' }))
+    const addedStop = useStore.getState().builderKeyframes.find(kf => !['start', 'mid', 'end'].includes(kf.id))
+    expect(addedStop.borderRadius).toBe(12)
+    fireEvent.click(rowFor(addedStop.percentage))
+    expect(radiusControl().value).toBe('12')
+    expectRadiusInPreviewAndExport(addedStop.percentage, 12)
+  })
+
+  it('edits the selected stop independently at both radius boundaries', () => {
+    render(<Builder />)
+
+    fireEvent.change(radiusControl(), { target: { value: '0' } })
+    fireEvent.click(rowFor(100))
+    fireEvent.change(radiusControl(), { target: { value: '120' } })
+    expect(stopById('start').borderRadius).toBe(0)
+    expect(stopById('end').borderRadius).toBe(120)
+    fireEvent.click(rowFor(0))
+    expect(radiusControl().value).toBe('0')
+    expectRadiusInPreviewAndExport(0, 0)
+    expectRadiusInPreviewAndExport(40, 12)
+    expectRadiusInPreviewAndExport(100, 120)
+  })
+
+  it('uses the same safe radii in the controls and CSS for restored invalid values', () => {
+    const restoredStops = JSON.parse(JSON.stringify([
+      { ...stop('start', 0), borderRadius: '20px' },
+      { ...stop('mid', 40), borderRadius: -25 },
+      { ...stop('end', 100), borderRadius: 350 },
+    ]))
+    seedKeyframes(restoredStops)
+    render(<Builder />)
+
+    expect(radiusControl().value).toBe('12')
+    expectRadiusInPreviewAndExport(0, 12)
+    fireEvent.click(rowFor(40))
+    expect(radiusControl().value).toBe('0')
+    expectRadiusInPreviewAndExport(40, 0)
+    fireEvent.click(rowFor(100))
+    expect(radiusControl().value).toBe('120')
+    expectRadiusInPreviewAndExport(100, 120)
+  })
+
+  it('saves an animation named radius without changing its CSS declarations', async () => {
+    const { name, version } = useStore.persist.getOptions()
+    const legacy = {
+      id: 'custom-legacy-radius-test', name: 'Legacy animation', slug: 'legacy-radius-test',
+      css: '@keyframes legacy { from { opacity: 0; } to { opacity: 1; } }',
+      html: '<div class="legacy"></div>', tags: ['custom'],
+    }
+    localStorage.setItem(name, JSON.stringify({ state: { customAnimations: [legacy] }, version }))
+    await useStore.persist.rehydrate()
+    render(<Builder />)
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'radius' } })
+    fireEvent.change(radiusControl(), { target: { value: '48' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Library' }))
+
+    const [original, saved] = JSON.parse(localStorage.getItem(name)).state.customAnimations
+    const savedName = saved.html.match(/class="([^"]+)-el"/)[1]
+    expect(original.css).toBe(legacy.css)
+    expect(savedName).toMatch(/^radius-/)
+    expect(saved.css).toContain(`@keyframes ${savedName} {`)
+    expect(saved.css).toContain(`.${savedName}-el {`)
+    expect(saved.css).toContain(`animation: ${savedName} `)
+    expect(saved.css).toMatch(/\n  0% \{[^}]*border-radius: 48px;/)
+    expect(saved.css).toMatch(/\n  100% \{[^}]*border-radius: 12px;/)
+    expect(saved.animatedProperties).toEqual(['transform', 'opacity', 'border-radius'])
+    expect(analyzeAnimation(saved.animatedProperties)).toContainEqual({ property: 'border-radius', tier: TIERS.PAINT })
+  })
+
+  it('keeps saved CSS and HTML in sync for a long name and a constant radius', () => {
+    render(<Builder />)
+
+    const name = 'a'.repeat(48)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: name } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Library' }))
+
+    const saved = useStore.getState().customAnimations.at(-1)
+    const savedName = saved.html.match(/class="([^"]+)-el"/)[1]
+    expect(savedName).toMatch(/^a+-[\w-]+$/)
+    expect(saved.css).toContain(`@keyframes ${savedName} {`)
+    expect(saved.css).toContain(`.${savedName}-el {`)
+    expect(saved.css).toContain(`animation: ${savedName} `)
+    expect(saved.animatedProperties).toEqual(['transform', 'opacity'])
   })
 })
