@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import PreviewIframe from '../components/PreviewIframe.jsx'
 import CodePanel from '../components/CodePanel.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
@@ -9,11 +9,13 @@ import { analyzeAnimation, getSuggestions, TIERS } from '../utils/performanceTie
 import { similarAnimations } from '../utils/fuzzyIndex.js'
 import useStore from '../store/useStore.js'
 import { useShareUrl } from '../hooks/useShareUrl.js'
+import { parseSharedAnimationState } from '../utils/animationShare.js'
 import './AnimationDetail.css'
 
 export default function AnimationDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { getAnimationBySlug, animations, customAnimations, addToHistory, recordView, pushNotification } = useStore()
   const { copyText, buildAnimationUrl } = useShareUrl()
 
@@ -24,7 +26,11 @@ export default function AnimationDetail() {
   const [variant, setVariant] = useState(null)
   const [selected, setSelected] = useState(null)
 
-  useEffect(() => { setSpeed(null) }, [slug])
+  useEffect(() => {
+    const sharedState = parseSharedAnimationState(searchParams, animation)
+    setVariant(sharedState.variant)
+    setSpeed(sharedState.speed)
+  }, [slug, animation?.id, searchParams])
 
   const all = [...animations, ...customAnimations]
   const similar = animation ? similarAnimations(animation, all, 4) : []
@@ -51,7 +57,8 @@ export default function AnimationDetail() {
   const TIER_COLORS = { [TIERS.COMPOSITE]: 'var(--accent)', [TIERS.PAINT]: 'hsl(47,100%,65%)', [TIERS.LAYOUT]: 'hsl(0,80%,65%)' }
 
   const handleShare = async () => {
-    const url = buildAnimationUrl(animation.slug)
+    const sharedSpeed = localSpeed === null && defaultSpeed === 1 ? null : speed
+    const url = buildAnimationUrl(animation.slug, variant, sharedSpeed)
     await copyText(url)
   }
 
