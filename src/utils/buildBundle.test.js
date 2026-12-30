@@ -28,6 +28,32 @@ describe('buildBundle', () => {
     }])).toThrow('unterminated')
   })
 
+  it.each([
+    `'}'`,
+    `"{"`,
+    String.raw`'it\'s }'`,
+    String.raw`"say \"{"`,
+    String.raw`\}`,
+    String.raw`\{`,
+  ])('preserves keyframes with a quoted or escaped brace in %s', value => {
+    const block = `@keyframes label { from { --label: ${value}; } to { opacity: 1; } }`
+    const output = buildBundle([{ name: 'Label', css: block }])
+    expect(output).toContain(block)
+  })
+
+  it('ignores braces in comments and preserves multiple keyframes and surrounding rules', () => {
+    const fade = '@keyframes fade { /* } { */ from { opacity: 0; } }'
+    const grow = '@keyframes grow { to { /* { */ transform: scale(2); } }'
+    const css = `.fade { animation: fade 1s; } ${fade} ${grow} .grow { animation: grow 2s; }`
+    const output = buildBundle([{ name: 'Fade and grow', css }])
+    expect(output).toContain([
+      fade,
+      grow,
+      '.fade {\n  animation: fade 1s;\n}',
+      '.grow {\n  animation: grow 2s;\n}',
+    ].join('\n\n'))
+  })
+
   it('deduplicates matching keyframes and includes requested variables', () => {
     const animation = {
       name: 'Pulse',
