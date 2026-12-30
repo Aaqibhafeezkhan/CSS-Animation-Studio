@@ -6,6 +6,33 @@ const isSafeCustomValue = value => (typeof value === 'string' || typeof value ==
   !/[;{}<>\x00-\x1f]/.test(String(value)) &&
   !/(?:url\s*\(|expression\s*\(|javascript\s*:|@import)/i.test(String(value))
 
+function findKeyframesEnd(css, bodyStart) {
+  let depth = 1
+  let quote = null
+
+  for (let index = bodyStart; index < css.length; index++) {
+    const char = css[index]
+    if (char === '\\') {
+      index += 1
+    } else if (quote) {
+      if (char === quote) quote = null
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '/' && css[index + 1] === '*') {
+      const commentEnd = css.indexOf('*/', index + 2)
+      if (commentEnd === -1) break
+      index = commentEnd + 1
+    } else if (char === '{') {
+      depth += 1
+    } else if (char === '}') {
+      depth -= 1
+      if (depth === 0) return index + 1
+    }
+  }
+
+  throw new Error('An animation contains an unterminated @keyframes block.')
+}
+
 function extractKeyframes(css) {
   const blocks = []
   const ranges = []
@@ -14,19 +41,7 @@ function extractKeyframes(css) {
 
   while ((match = pattern.exec(css)) !== null) {
     const start = match.index
-    let depth = 0
-    let end = -1
-    for (let index = pattern.lastIndex - 1; index < css.length; index++) {
-      if (css[index] === '{') depth += 1
-      if (css[index] === '}') {
-        depth -= 1
-        if (depth === 0) {
-          end = index + 1
-          break
-        }
-      }
-    }
-    if (end === -1) throw new Error('An animation contains an unterminated @keyframes block.')
+    const end = findKeyframesEnd(css, pattern.lastIndex)
 
     blocks.push({ name: match[1], css: css.slice(start, end) })
     ranges.push([start, end])
