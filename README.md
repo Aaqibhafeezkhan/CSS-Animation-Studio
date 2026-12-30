@@ -120,7 +120,7 @@ The application can be installed as a standalone application in supported browse
 
 ## Deployment
 
-GitHub Pages deployment is **manual-only**. GitHub Actions does not run on pushes or pull requests. To validate and deploy the current `main` branch, open **Actions → Build and deploy to GitHub Pages → Run workflow**, select `main`, and start the workflow. It runs the test suite and production build before publishing `dist/`.
+GitHub Pages deployment is **manual-only**. GitHub Actions does not run on pushes or pull requests. To publish the current `main` branch, open **Actions → Build and deploy to GitHub Pages → Run workflow**, select `main`, and start the workflow. The single job installs the locked dependencies, runs the production build once, and publishes `dist/` to GitHub Pages. Run the test suite locally before publishing; it is not part of the deployment workflow.
 
 You can preview a production build locally:
 
