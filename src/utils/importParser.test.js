@@ -82,4 +82,44 @@ describe('importParser', () => {
     const [animation] = importParser('@keyframes long { to { --token: ' + 'a'.repeat(600) + '; } }')
     expect(animation.keyframes['100%']['--token']).toHaveLength(500)
   })
+
+  it('imports @-webkit-keyframes blocks and normalizes them to @keyframes', () => {
+    const [animation] = importParser(
+      '@-webkit-keyframes pulseWebkit { 0% { opacity: 0.2; } 50% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0.2; } }'
+    )
+    expect(animation.name).toBe('pulseWebkit')
+    expect(animation.css).toContain('@keyframes pulsewebkit-')
+    expect(animation.css).not.toContain('-webkit-keyframes')
+    expect(animation.keyframes['0%']).toEqual({ opacity: '0.2' })
+    expect(animation.keyframes['50%']).toEqual({ opacity: '1', transform: 'scale(1.1)' })
+    expect(animation.keyframes['100%']).toEqual({ opacity: '0.2' })
+  })
+
+  it('prefers standard @keyframes over @-webkit-keyframes when names collide, regardless of order', () => {
+    const pairedPrefixedFirst = importParser([
+      '@-webkit-keyframes slide { from { opacity: 0.1; } to { opacity: 0.9; } }',
+      '@keyframes slide { from { opacity: 0; } to { opacity: 1; } }',
+      '@-webkit-keyframes legacy { to { opacity: 0.5; } }',
+    ].join('\n'))
+    expect(pairedPrefixedFirst).toHaveLength(2)
+    expect(pairedPrefixedFirst.map(a => a.name)).toEqual(['slide', 'legacy'])
+    expect(pairedPrefixedFirst[0].keyframes['0%']).toEqual({ opacity: '0' })
+    expect(pairedPrefixedFirst[0].keyframes['100%']).toEqual({ opacity: '1' })
+
+    const pairedStandardFirst = importParser([
+      '@keyframes slide { from { opacity: 0; } to { opacity: 1; } }',
+      '@-webkit-keyframes slide { from { opacity: 0.2; } to { opacity: 0.8; } }',
+    ].join('\n'))
+    expect(pairedStandardFirst).toHaveLength(1)
+    expect(pairedStandardFirst[0].keyframes['0%']).toEqual({ opacity: '0' })
+    expect(pairedStandardFirst[0].keyframes['100%']).toEqual({ opacity: '1' })
+  })
+
+  it('still rejects unsupported vendor-prefixed keyframe rules and enforces the 50-block limit', () => {
+    expect(() => importParser('@-moz-keyframes x { to { opacity: 1; } }')).toThrow('Only @keyframes')
+    const fiftyOneMixed = Array.from({ length: 51 }, (_, index) =>
+      (index % 2 === 0 ? '@-webkit-keyframes ' : '@keyframes ') + 'motion-' + index + ' { to { opacity: 1; } }'
+    ).join(' ')
+    expect(() => importParser(fiftyOneMixed)).toThrow('up to 50')
+  })
 })

@@ -13,23 +13,35 @@ const MAX_STOPS = 100
 
 function extractBlocks(css) {
   const blocks = []
-  const header = /@keyframes\s+([a-zA-Z_][\w-]*)\s*\{/g
+  const byName = new Map()
+  const header = /@(-webkit-)?keyframes\s+([a-zA-Z_][\w-]*)\s*\{/gi
   let match
-  let previousEnd = 0
+  let totalBlocks = 0
   while ((match = header.exec(css)) !== null) {
     let depth = 1
     let index = header.lastIndex
-    const start = match.index
     while (index < css.length && depth > 0) {
       if (css[index] === '{') depth += 1
       else if (css[index] === '}') depth -= 1
       index += 1
     }
     if (depth !== 0) throw new Error('A keyframes block is missing its closing brace.')
-    blocks.push({ name: match[1], body: css.slice(header.lastIndex, index - 1) })
-    previousEnd = index
+    totalBlocks += 1
+    if (totalBlocks > MAX_ANIMATIONS) throw new Error('Import up to 50 animations at a time.')
+    const prefixed = Boolean(match[1])
+    const name = match[2]
+    const block = { name, body: css.slice(header.lastIndex, index - 1), prefixed }
+    // Deterministic pairing rule: standard @keyframes always takes precedence
+    // over @-webkit-keyframes with the same name while preserving order.
+    if (byName.has(name)) {
+      const existingIndex = byName.get(name)
+      const existing = blocks[existingIndex]
+      if (!prefixed || existing.prefixed) blocks[existingIndex] = block
+    } else {
+      byName.set(name, blocks.length)
+      blocks.push(block)
+    }
     header.lastIndex = index
-    if (blocks.length > MAX_ANIMATIONS) throw new Error('Import up to 50 animations at a time.')
   }
   if (!blocks.length) throw new Error('No valid @keyframes blocks found in the provided CSS.')
   return blocks
@@ -121,7 +133,7 @@ export function importParser(rawCss) {
   if (typeof rawCss !== 'string' || !rawCss.trim()) throw new Error('Paste CSS containing one or more @keyframes blocks.')
   if (rawCss.length > MAX_IMPORT_LENGTH) throw new Error('CSS imports must be 64 KB or smaller.')
   const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '')
-  if (/@(?!keyframes\b)[\w-]+/i.test(css)) throw new Error('Only @keyframes rules are supported in imported CSS.')
+  if (/@(?!(?:-webkit-)?keyframes\b)[\w-]+/i.test(css)) throw new Error('Only @keyframes rules are supported in imported CSS.')
   const animations = extractBlocks(css).map(({ name, body }) => parseAnimation(name, body)).filter(Boolean)
   if (!animations.length) throw new Error('No supported keyframe declarations were found.')
   return animations
