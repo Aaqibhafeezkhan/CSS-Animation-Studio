@@ -82,4 +82,34 @@ describe('importParser', () => {
     const [animation] = importParser('@keyframes long { to { --token: ' + 'a'.repeat(600) + '; } }')
     expect(animation.keyframes['100%']['--token']).toHaveLength(500)
   })
+
+  it('ignores braces and semicolons inside quoted strings and comments', () => {
+    const [first, second] = importParser([
+      '/* @media { } @keyframes fake { to { opacity: 0; } } */',
+      '@keyframes first { to { --label: "a; b } { c \\"quoted\\""; /* } ; */ opacity: 1; } }',
+      "@keyframes second { to { --single: 'x; } { y \\'ok\\''; --trail: \"end\\\\\"; opacity: 0.5; } }",
+    ].join('\n'))
+    expect(first.name).toBe('first')
+    expect(first.keyframes['100%']).toMatchObject({
+      '--label': '"a; b } { c \\"quoted\\""',
+      opacity: '1',
+    })
+    expect(second.name).toBe('second')
+    expect(second.keyframes['100%']).toMatchObject({
+      '--single': "'x; } { y \\'ok\\''",
+      '--trail': '"end\\\\"',
+      opacity: '0.5',
+    })
+  })
+
+  it('does not treat comment delimiters inside strings as comments', () => {
+    const [animation] = importParser('@keyframes note { to { --text: "/* keep; } */"; opacity: 1; } }')
+    expect(animation.keyframes['100%']['--text']).toBe('"/* keep; } */"')
+  })
+
+  it('reports unclosed comments and unclosed strings', () => {
+    expect(() => importParser('@keyframes x { to { opacity: 1; } } /* unclosed')).toThrow('unclosed comment')
+    expect(() => importParser('@keyframes x { to { --label: "unclosed; } }')).toThrow('unclosed string')
+    expect(() => importParser("@keyframes x { to { --label: 'unclosed\\")).toThrow('unclosed string')
+  })
 })
