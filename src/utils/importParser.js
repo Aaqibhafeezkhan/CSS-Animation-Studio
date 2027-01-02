@@ -144,7 +144,8 @@ function splitTopLevel(input, delimiter) {
 
 function extractBlocks(css) {
   const blocks = []
-  const header = /@keyframes\s+([a-zA-Z_][\w-]*)\s*\{/g
+  const byName = new Map()
+  const header = /@(-webkit-)?keyframes\s+([a-zA-Z_][\w-]*)\s*\{/gi
   let match
   while ((match = header.exec(css)) !== null) {
     const openIndex = header.lastIndex - 1
