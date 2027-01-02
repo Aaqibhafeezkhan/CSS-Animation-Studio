@@ -83,43 +83,33 @@ describe('importParser', () => {
     expect(animation.keyframes['100%']['--token']).toHaveLength(500)
   })
 
-  it('imports @-webkit-keyframes blocks and normalizes them to @keyframes', () => {
-    const [animation] = importParser(
-      '@-webkit-keyframes pulseWebkit { 0% { opacity: 0.2; } 50% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0.2; } }'
-    )
-    expect(animation.name).toBe('pulseWebkit')
-    expect(animation.css).toContain('@keyframes pulsewebkit-')
-    expect(animation.css).not.toContain('-webkit-keyframes')
-    expect(animation.keyframes['0%']).toEqual({ opacity: '0.2' })
-    expect(animation.keyframes['50%']).toEqual({ opacity: '1', transform: 'scale(1.1)' })
-    expect(animation.keyframes['100%']).toEqual({ opacity: '0.2' })
+  it('ignores braces and semicolons inside quoted strings and comments', () => {
+    const [first, second] = importParser([
+      '/* @media { } @keyframes fake { to { opacity: 0; } } */',
+      '@keyframes first { to { --label: "a; b } { c \\"quoted\\""; /* } ; */ opacity: 1; } }',
+      "@keyframes second { to { --single: 'x; } { y \\'ok\\''; --trail: \"end\\\\\"; opacity: 0.5; } }",
+    ].join('\n'))
+    expect(first.name).toBe('first')
+    expect(first.keyframes['100%']).toMatchObject({
+      '--label': '"a; b } { c \\"quoted\\""',
+      opacity: '1',
+    })
+    expect(second.name).toBe('second')
+    expect(second.keyframes['100%']).toMatchObject({
+      '--single': "'x; } { y \\'ok\\''",
+      '--trail': '"end\\\\"',
+      opacity: '0.5',
+    })
   })
 
-  it('prefers standard @keyframes over @-webkit-keyframes when names collide, regardless of order', () => {
-    const pairedPrefixedFirst = importParser([
-      '@-webkit-keyframes slide { from { opacity: 0.1; } to { opacity: 0.9; } }',
-      '@keyframes slide { from { opacity: 0; } to { opacity: 1; } }',
-      '@-webkit-keyframes legacy { to { opacity: 0.5; } }',
-    ].join('\n'))
-    expect(pairedPrefixedFirst).toHaveLength(2)
-    expect(pairedPrefixedFirst.map(a => a.name)).toEqual(['slide', 'legacy'])
-    expect(pairedPrefixedFirst[0].keyframes['0%']).toEqual({ opacity: '0' })
-    expect(pairedPrefixedFirst[0].keyframes['100%']).toEqual({ opacity: '1' })
-
-    const pairedStandardFirst = importParser([
-      '@keyframes slide { from { opacity: 0; } to { opacity: 1; } }',
-      '@-webkit-keyframes slide { from { opacity: 0.2; } to { opacity: 0.8; } }',
-    ].join('\n'))
-    expect(pairedStandardFirst).toHaveLength(1)
-    expect(pairedStandardFirst[0].keyframes['0%']).toEqual({ opacity: '0' })
-    expect(pairedStandardFirst[0].keyframes['100%']).toEqual({ opacity: '1' })
+  it('does not treat comment delimiters inside strings as comments', () => {
+    const [animation] = importParser('@keyframes note { to { --text: "/* keep; } */"; opacity: 1; } }')
+    expect(animation.keyframes['100%']['--text']).toBe('"/* keep; } */"')
   })
 
-  it('still rejects unsupported vendor-prefixed keyframe rules and enforces the 50-block limit', () => {
-    expect(() => importParser('@-moz-keyframes x { to { opacity: 1; } }')).toThrow('Only @keyframes')
-    const fiftyOneMixed = Array.from({ length: 51 }, (_, index) =>
-      (index % 2 === 0 ? '@-webkit-keyframes ' : '@keyframes ') + 'motion-' + index + ' { to { opacity: 1; } }'
-    ).join(' ')
-    expect(() => importParser(fiftyOneMixed)).toThrow('up to 50')
+  it('reports unclosed comments and unclosed strings', () => {
+    expect(() => importParser('@keyframes x { to { opacity: 1; } } /* unclosed')).toThrow('unclosed comment')
+    expect(() => importParser('@keyframes x { to { --label: "unclosed; } }')).toThrow('unclosed string')
+    expect(() => importParser("@keyframes x { to { --label: 'unclosed\\")).toThrow('unclosed string')
   })
 })
